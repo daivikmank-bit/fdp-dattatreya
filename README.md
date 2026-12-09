@@ -9,8 +9,17 @@ Next.js (App Router) on Vercel, Supabase for Postgres, Google sign-in and Realti
 npm install
 cp .env.example .env.local      # fill in the values (see below)
 npm run dev                     # http://localhost:3000
-npm test                        # scoring, state machine, question bank, CSV
+npm test                        # unit: scoring, state machine, question bank, bots, AI-grader parsing
 ```
+
+### Tests
+
+| Command | What it checks | Needs |
+| --- | --- | --- |
+| `npm test` | 73 unit tests (scorers, state machine, bank, bots) | nothing |
+| `npm run test:e2e` | Live facilitator flow (49 checks: admin access, controls, overrides, also-accept, tie-break, CSV exports, audit log) and a full solo demo against the bots (26 checks). Creates and deletes its own test users and events. | `npm run dev` + `.env.local` |
+| `npm run test:ui` | Playwright: landing, demo and projector screens at phone (390×844), tablet (820×1180) and projector (1920×1080) sizes; axe WCAG 2.1 AA checks; no sideways scrolling; reduced motion. Screenshots go to `tests/ui/screenshots/`. | `npm run dev` + `.env.local`; first time: `npx playwright install chromium` |
+| `npm run test:load -- <url>` | 60 teams × 2 devices answering in one 5-second burst: no failed, lost or doubled submissions, p95 < 500 ms. Creates and deletes a throwaway event. | `.env.local` with the target's `TEAM_SESSION_SECRET`; run against a production build or the deployed site, from a good connection |
 
 ## Environment variables
 
@@ -22,6 +31,10 @@ npm test                        # scoring, state machine, question bank, CSV
 | `TEAM_SESSION_SECRET` | yes | `openssl rand -base64 32` (signs the `aq_team` cookie) |
 | `NEXT_PUBLIC_SITE_URL` | yes | e.g. `https://ai-quest-2026.vercel.app`, used for the QR code and Origin checks |
 | `SUBMIT_GRACE_MS` | no | default `2000` |
+| `CRON_SECRET` | on Vercel | Any long random string; protects the nightly demo cleanup cron |
+| `PROMPT_GRADER` | no | `heuristic` (default, free) or `llm` to grade Round 2 with Gemini |
+| `GEMINI_API_KEY` | only with `llm` | **Server only.** If the call fails or takes over 8 s, the heuristic score is used |
+| `GEMINI_MODEL` | no | default `gemini-2.5-flash` |
 
 ## Supabase setup
 
@@ -41,8 +54,15 @@ OAuth consent screen (External, scopes `openid email profile`, **published**). C
 
 ## Deploy (Vercel)
 
-Import the GitHub repo, add the env vars for Production and Preview, deploy, then add the final domain to Google OAuth origins and Supabase redirect URLs.
-Smoke test: sign in as the admin, create an event, join from two phones, play Round 1, export CSV.
+1. Push the repo to GitHub, then in Vercel: **Add New → Project → Import** it (framework preset: Next.js, no build settings to change).
+2. Add every variable from the table above for **Production** (and Preview if you use preview deploys). Set `NEXT_PUBLIC_SITE_URL` to the Vercel URL, e.g. `https://ai-quest-2026.vercel.app`, and generate a new `CRON_SECRET`.
+3. **Settings → Functions → Function Region**: pick the region closest to your Supabase project (Mumbai = `bom1`). Every answer makes a few database calls, so this matters most for speed.
+4. Deploy, then add the URL in three places:
+   - Supabase → Auth → URL Configuration: **Site URL** = the Vercel URL, and add `https://<your-app>.vercel.app/**` to Redirect URLs.
+   - Google Cloud → OAuth client → **Authorised JavaScript origins**: add `https://<your-app>.vercel.app`. The redirect URI stays the Supabase callback.
+   - If you later add a custom domain, repeat both and update `NEXT_PUBLIC_SITE_URL`.
+5. Smoke test: sign in as the admin on a laptop and on a phone, create an event, join from two phones, play Round 1, open `/screen/<code>` on the projector, export the CSV.
+6. Load test from a good connection: `npm run test:load -- https://<your-app>.vercel.app`.
 
 ## How it fits together
 

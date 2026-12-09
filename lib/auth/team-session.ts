@@ -53,12 +53,14 @@ export async function requireTeam(): Promise<TeamRow> {
   if (!s) throw new HttpError(401, "Not joined");
   const { data } = await db()
     .from("teams")
-    .select("id, event_id, name, captain_email")
+    .select("id, event_id, name, captain_email, last_seen_at")
     .eq("id", s.teamId)
     .eq("event_id", s.eventId)
     .maybeSingle();
   if (!data) throw new HttpError(401, "Team not found");
-  // best-effort presence timestamp
-  void db().from("teams").update({ last_seen_at: new Date().toISOString() }).eq("id", s.teamId).then(() => {});
-  return data as TeamRow;
+  // best-effort presence timestamp, written at most every 30 s (saves a write per request during answer bursts)
+  if (!data.last_seen_at || Date.now() - Date.parse(data.last_seen_at) > 30_000) {
+    void db().from("teams").update({ last_seen_at: new Date().toISOString() }).eq("id", s.teamId).then(() => {});
+  }
+  return { id: data.id, event_id: data.event_id, name: data.name, captain_email: data.captain_email };
 }

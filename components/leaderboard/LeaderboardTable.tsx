@@ -24,7 +24,7 @@ export function LeaderboardTable({ rows, highlight, big = false, limit }: { rows
               className={`border-t border-white/5 ${r.teamId === highlight ? "bg-cyan/10" : ""}`}>
               <td className="px-2 py-2 font-display font-bold">{r.position}</td>
               <td className="max-w-[14rem] truncate px-2 py-2 font-medium">
-                {r.name} {r.tie && <Pill tone="amber">TIE</Pill>}
+                {r.name} {r.tie && r.total > 0 && <Pill tone="amber">TIE</Pill>}
               </td>
               {r.rounds.map((p, i) => <td key={i} className="hidden px-2 py-2 text-right tabular-nums text-white/70 sm:table-cell">{p}</td>)}
               <td className="px-2 py-2 text-right font-display font-bold text-cyan"><ScoreCounter value={r.total} /></td>

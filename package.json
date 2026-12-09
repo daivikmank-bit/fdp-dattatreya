@@ -10,7 +10,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "seed": "node scripts/build-seed.mts",
-    "test:ui": "node --env-file=.env.local node_modules/@playwright/test/cli.js test"
+    "test:ui": "node --env-file=.env.local node_modules/@playwright/test/cli.js test",
+    "test:load": "node --env-file=.env.local tests/load/burst.mts",
+    "test:e2e": "node --env-file=.env.local tests/e2e/live-admin.mts && node --env-file=.env.local tests/e2e/demo-run.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

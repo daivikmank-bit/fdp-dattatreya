@@ -22,17 +22,20 @@ export const POST = handle(async (req: Request) => {
 
   const { questionId, answer: raw } = submitBody.parse(await body(req));
 
-  const { data: q } = await db().from("questions").select("id, round_no, kind, max_points, active").eq("id", questionId).maybeSingle();
+  // These lookups are independent: run them together (one database round trip instead of four).
+  const [{ data: q }, ev, rounds, { data: k }] = await Promise.all([
+    db().from("questions").select("id, round_no, kind, max_points, active").eq("id", questionId).maybeSingle(),
+    eventById(team.event_id),
+    roundsOf(team.event_id),
+    db().from("answer_keys").select("key, reveal").eq("question_id", questionId).maybeSingle(),
+  ]);
   if (!q || !q.active || q.kind === "tiebreak") throw new HttpError(404, "Unknown question");
   const answer = answerSchemas[q.kind as Exclude<QuestionKind, "tiebreak">].parse(raw);
 
-  const ev = await eventById(team.event_id);
   if (ev.status !== "running") throw new HttpError(409, ev.status === "paused" ? "Paused by facilitator" : "Event is not running");
   if (q.round_no !== ev.current_round) throw new HttpError(409, "That question is not in the current round");
-  const round = (await roundsOf(ev.id)).find((r) => r.round_no === ev.current_round);
+  const round = rounds.find((r) => r.round_no === ev.current_round);
   if (!acceptsSubmissions(round, now, GRACE)) throw new HttpError(409, "Time's up");
-
-  const { data: k } = await db().from("answer_keys").select("key, reveal").eq("question_id", q.id).single();
   if (!k) throw new HttpError(500, "Missing answer key");
   // Round 2 can use the optional AI grader; it falls back to the heuristic on its own.
   const scored = q.kind === "prompt" && llmEnabled()

@@ -9,7 +9,12 @@ const codes: string[] = [];
 /** Serious and critical axe violations, as readable lines. Waits for entrance animations first (mid-fade colours are not real). */
 async function axe(page: Page) {
   await page.waitForTimeout(600);
-  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getComputedTiming().iterations === Infinity));
+  await page
+    .waitForFunction(() => document.getAnimations().every((a) => {
+      const end = Number(a.effect?.getComputedTiming().endTime ?? 0);
+      return a.playState !== "running" || !Number.isFinite(end) || end > 3000; // ignore ambient/looping animations
+    }), undefined, { timeout: 3000 })
+    .catch(() => {});
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   return r.violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")
@@ -25,7 +30,8 @@ async function noHorizontalScroll(page: Page) {
 test.afterAll(async () => {
   // Delete the demo events this run created (rounds, teams and submissions cascade).
   for (const code of codes) {
-    await fetch(`${U}/rest/v1/events?code=eq.${code}`, { method: "DELETE", headers: { apikey: S, Authorization: `Bearer ${S}` } });
+    const r = await fetch(`${U}/rest/v1/events?code=eq.${code}`, { method: "DELETE", headers: { apikey: S, Authorization: `Bearer ${S}` } });
+    console.log(`cleanup ${code}: ${r.status}`);
   }
 });
 
@@ -55,7 +61,7 @@ test("solo demo: join, Round 1 question, answer, projector", async ({ page, cont
   await expect(start).toBeVisible();
   await noHorizontalScroll(page);
   expect(await axe(page)).toEqual([]);
-  await page.screenshot({ path: `${SHOTS}/${info.project.name}-r1-intro.png`, fullPage: true });
+  await page.screenshot({ path: `${SHOTS}/${info.project.name}-r1-intro.png` });
 
   // Question (after the countdown)
   await start.click();
@@ -63,7 +69,7 @@ test("solo demo: join, Round 1 question, answer, projector", async ({ page, cont
   await expect(lock).toBeVisible({ timeout: 15_000 });
   await noHorizontalScroll(page);
   expect(await axe(page)).toEqual([]);
-  await page.screenshot({ path: `${SHOTS}/${info.project.name}-r1-question.png`, fullPage: true });
+  await page.screenshot({ path: `${SHOTS}/${info.project.name}-r1-question.png` });
 
   // Answer it and see feedback
   await page.getByRole("button", { name: /AI/ }).first().click();
@@ -72,7 +78,7 @@ test("solo demo: join, Round 1 question, answer, projector", async ({ page, cont
   await expect(lock).toBeHidden({ timeout: 10_000 });
   await noHorizontalScroll(page);
   expect(await axe(page)).toEqual([]);
-  await page.screenshot({ path: `${SHOTS}/${info.project.name}-r1-feedback.png`, fullPage: true });
+  await page.screenshot({ path: `${SHOTS}/${info.project.name}-r1-feedback.png` });
 
   // Projector view of the same event
   const screen = await context.newPage();

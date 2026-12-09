@@ -107,10 +107,10 @@ export function PlayShell({ code }: { code: string }) {
   return (
     <div className="flex min-h-dvh flex-col" onPointerDown={unlockAudio}>
       <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-white/10 bg-navy-950/70 px-4 py-2 backdrop-blur">
-        <Logo small />
-        <span className="truncate text-sm text-white/70">· {s.team.name}</span>
-        {ev.isDemo && <span className="rounded bg-amber px-1.5 py-0.5 text-[10px] font-black text-navy-950">DEMO</span>}
-        <span className="ml-auto font-display font-bold text-cyan" aria-label={`Total score ${total}`}><ScoreCounter value={total} /> pts</span>
+        <span className="shrink-0 whitespace-nowrap"><Logo small /></span>
+        <span className="min-w-0 truncate text-sm text-white/70">· {s.team.name}</span>
+        {ev.isDemo && <span className="shrink-0 rounded bg-amber px-1.5 py-0.5 text-[10px] font-black text-navy-950">DEMO</span>}
+        <span className="ml-auto shrink-0 whitespace-nowrap font-display font-bold text-cyan" aria-label={`Total score ${total}`}><ScoreCounter value={total} /> pts</span>
         <span title={connected ? "Live" : "Reconnecting… (polling)"}>{connected ? <Wifi size={16} className="text-success" /> : <WifiOff size={16} className="text-amber" />}</span>
         <button className="p-2" aria-label={muted ? "Unmute" : "Mute"} onClick={() => setMuted(!muted)}>
           {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
