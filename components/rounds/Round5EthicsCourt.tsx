@@ -33,31 +33,31 @@ export function Round5Question({
       key={reveal ? "ruled" : "open"}
       animate={reveal && !reduce ? { x: [0, -6, 6, -3, 3, 0] } : {}}
       transition={{ duration: 0.35, delay: 0.3 }}
-      className="space-y-4 rounded-2xl border border-amber-900/40 bg-gradient-to-b from-amber-950/40 to-navy-950/40 p-4"
+      className="space-y-4 border-2 border-amber/30 bg-gradient-to-b from-amber-950/40 to-navy-950/40 p-4 shadow-[inset_0_0_40px_rgba(255,209,102,0.05)]"
     >
-      <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber">
+      <div className="flex items-center gap-2 text-[0.8rem] uppercase tracking-[0.3em] text-amber">
         <ScrollText size={14} aria-hidden /> Case file · The Academic Ethics Committee
       </div>
-      <h3 className="font-display text-lg font-semibold">{content.caseTitle}</h3>
-      <ul className="list-disc space-y-1 pl-5 text-sm text-white/80">
+      <h3 className="text-2xl uppercase tracking-[0.08em]">{content.caseTitle}</h3>
+      <ul className="prose-read list-[square] space-y-1 pl-5 text-sm leading-relaxed text-[#c6d4ea] marker:text-amber">
         {content.evidence.map((e) => <li key={e}>{e}</li>)}
       </ul>
-      <div className="rounded-xl bg-white/5 p-4">
-        <div className="text-xs uppercase tracking-wider text-white/50">The motion</div>
-        <p className="font-display text-xl font-semibold leading-snug sm:text-2xl">“{content.motion}”</p>
+      <div className="border-l-4 border-amber bg-navy-950/60 p-4">
+        <div className="eyebrow text-[0.72rem] text-amber">The motion</div>
+        <p className="text-3xl uppercase leading-tight tracking-[0.06em] leading-snug sm:text-2xl">“{content.motion}”</p>
       </div>
       <div className="grid gap-2 sm:grid-cols-3">
         {VERDICTS.map((v) => (
           <Choice key={v.id} selected={verdict === v.id} disabled={locked} onClick={() => setVerdict(v.id)}
             tone={key ? (key.verdict === v.id ? "success" : verdict === v.id ? "danger" : undefined) : undefined}
-            className="text-center font-semibold">
+            className="text-center text-xl uppercase tracking-[0.12em]">
             {v.label}
           </Choice>
         ))}
       </div>
       {verdict && (
         <div>
-          <div className="mb-2 text-sm text-white/70">Justification</div>
+          <div className="eyebrow mb-3 text-[0.72rem] text-mute">Justification</div>
           <div className="space-y-2">
             {content.justifications.map((j) => (
               <Choice key={j.id} selected={just === j.id} disabled={locked} onClick={() => setJust(j.id)}
@@ -75,7 +75,7 @@ export function Round5Question({
         </button>
       )}
       {reveal && key && (
-        <div className="relative rounded-xl border border-amber/30 bg-amber/5 p-4 text-sm" aria-live="polite">
+        <div className="relative border-2 border-amber/40 bg-amber/5 p-4" aria-live="polite">
           <motion.div
             initial={reduce ? false : { rotate: -60, y: -20, opacity: 0 }}
             animate={{ rotate: 0, y: 0, opacity: 1 }}
@@ -85,10 +85,10 @@ export function Round5Question({
           >
             <Gavel size={36} />
           </motion.div>
-          <div className="font-semibold text-amber">Committee ruling: {label(key.verdict)}</div>
-          {reveal.ruling && <p className="mt-1 font-medium">{reveal.ruling}</p>}
-          <p className="mt-1 text-white/80">{reveal.explanation}</p>
-          <div className="mt-2 font-semibold text-cyan">+{feedback!.points} / 4</div>
+          <div className="text-xl uppercase tracking-[0.1em] text-amber">Committee ruling: {label(key.verdict)}</div>
+          {reveal.ruling && <p className="mt-1 text-xl">{reveal.ruling}</p>}
+          <p className="prose-read mt-2 text-sm leading-relaxed text-[#c6d4ea]">{reveal.explanation}</p>
+          <div className="mt-2 text-2xl text-cyan">+{feedback!.points} / 4</div>
         </div>
       )}
     </motion.div>

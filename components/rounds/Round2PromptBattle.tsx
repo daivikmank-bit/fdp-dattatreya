@@ -20,14 +20,14 @@ function Highlighted({ text, matches }: { text: string; matches: Match[] }) {
     if (m.index < pos) continue;
     out.push(text.slice(pos, m.index));
     out.push(
-      <mark key={m.index} className={`rounded px-0.5 ${COLORS[m.criterion]}`} title={CRITERION_LABEL[m.criterion]}>
+      <mark key={m.index} className={`px-0.5 ${COLORS[m.criterion]}`} title={CRITERION_LABEL[m.criterion]}>
         {text.slice(m.index, m.index + m.phrase.length)}
       </mark>,
     );
     pos = m.index + m.phrase.length;
   }
   out.push(text.slice(pos));
-  return <p className="whitespace-pre-wrap leading-relaxed">{out}</p>;
+  return <p className="prose-read whitespace-pre-wrap leading-relaxed">{out}</p>;
 }
 
 export function Round2Question({
@@ -66,48 +66,50 @@ export function Round2Question({
     return (
       <div className="space-y-5" aria-live="polite">
         <section>
-          <h3 className="mb-2 font-display text-lg font-semibold">Your prompt</h3>
-          <div className="rounded-xl bg-white/5 p-4 text-sm">{d?.matches ? <Highlighted text={answer.text} matches={d.matches} /> : answer.text}</div>
+          <h3 className="mb-2 text-2xl uppercase tracking-[0.08em]">Your prompt</h3>
+          <div className="border-2 border-line bg-navy-950/60 p-4 prose-read text-sm">{d?.matches ? <Highlighted text={answer.text} matches={d.matches} /> : answer.text}</div>
         </section>
         {d?.scores && (
           <section>
             <div className="mb-2 flex items-baseline justify-between">
-              <h3 className="font-display text-lg font-semibold">Indicative score: {feedback!.points}/20</h3>
-              <span className="text-xs text-white/50">Your facilitator may adjust</span>
+              <h3 className="text-2xl uppercase tracking-[0.08em]">Indicative score: {feedback!.points}/20</h3>
+              <span className="text-sm uppercase tracking-[0.14em] text-mute">Facilitator may adjust</span>
             </div>
             <div className="space-y-2">
               {CRITERIA.map((c) => (
                 <div key={c} className="flex items-center gap-3 text-sm">
-                  <span className={`w-28 shrink-0 rounded px-1.5 py-0.5 text-center text-xs font-semibold ${COLORS[c]}`}>{CRITERION_LABEL[c]}</span>
-                  <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/10">
-                    <div className="h-full rounded-full bg-gradient-to-r from-violet to-cyan transition-all duration-700" style={{ width: `${(d.scores![c] / 4) * 100}%` }} />
+                  <span className={`w-32 shrink-0 px-1.5 py-0.5 text-center text-sm uppercase tracking-[0.1em] ${COLORS[c]}`}>{CRITERION_LABEL[c]}</span>
+                  <div className="flex flex-1 gap-1" aria-hidden>
+                    {[0, 1, 2, 3].map((k) => (
+                      <span key={k} className={`h-3 flex-1 transition-colors duration-500 ${k < d.scores![c] ? "bg-cyan shadow-[0_0_8px_rgba(77,227,255,0.5)]" : "bg-line"}`} style={{ transitionDelay: `${k * 120}ms` }} />
+                    ))}
                   </div>
                   <span className="w-8 text-right tabular-nums">{d.scores![c]}/4</span>
                 </div>
               ))}
             </div>
             {d.grader === "llm" && d.rationale && (
-              <p className="mt-3 rounded-xl bg-white/5 p-3 text-sm text-white/80"><span className="font-semibold text-cyan">AI grader:</span> {d.rationale}</p>
+              <p className="prose-read mt-3 border-l-4 border-cyan/60 bg-navy-950/60 p-3 text-sm text-[#c6d4ea]"><span className="text-cyan">AI grader:</span> {d.rationale}</p>
             )}
           </section>
         )}
         {extra?.improved && extra.improved.additions.length > 0 && (
           <section>
-            <h3 className="mb-2 font-display text-lg font-semibold">Your prompt, improved</h3>
-            <div className="space-y-1 rounded-xl bg-white/5 p-4 text-sm">
-              <p className="text-white/70">{extra.improved.original}</p>
+            <h3 className="mb-2 text-2xl uppercase tracking-[0.08em]">Your prompt, improved</h3>
+            <div className="space-y-1 border-2 border-line bg-navy-950/60 p-4 prose-read text-sm">
+              <p className="text-mute">{extra.improved.original}</p>
               {extra.improved.additions.map((a) => (
-                <p key={a.criterion}><span className="font-semibold text-success">+ {CRITERION_LABEL[a.criterion]}:</span> <em>{a.sentence}</em></p>
+                <p key={a.criterion}><span className="text-success">+ {CRITERION_LABEL[a.criterion]}:</span> <em>{a.sentence}</em></p>
               ))}
             </div>
           </section>
         )}
         {extra?.modelPrompt && (
           <section>
-            <h3 className="mb-2 font-display text-lg font-semibold">Model prompt</h3>
-            <p className="rounded-xl border border-cyan/30 bg-cyan/5 p-4 text-sm italic">{extra.modelPrompt}</p>
+            <h3 className="mb-2 text-2xl uppercase tracking-[0.08em]">Model prompt</h3>
+            <p className="prose-read border-2 border-cyan/40 bg-cyan/5 p-4 text-sm leading-relaxed">{extra.modelPrompt}</p>
             {reveal?.whatMakesItEffective && (
-              <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-white/80">
+              <ul className="mt-3 space-y-1 text-lg text-[#c6d4ea] [&>li]:before:mr-2 [&>li]:before:text-cyan [&>li]:before:content-['▸']">
                 {reveal.whatMakesItEffective.map((w) => <li key={w}>{w}</li>)}
               </ul>
             )}
@@ -120,9 +122,9 @@ export function Round2Question({
   return (
     <div className="space-y-4">
       <div>
-        <div className="text-xs font-semibold uppercase tracking-wider text-cyan">Challenge</div>
-        <h3 className="font-display text-xl font-semibold">{content.title}</h3>
-        <p className="mt-1 text-white/80">{content.challenge}</p>
+        <div className="eyebrow text-[0.72rem]">Challenge</div>
+        <h3 className="text-3xl uppercase leading-tight tracking-[0.06em]">{content.title}</h3>
+        <p className="prose-read mt-2 text-[0.95rem] leading-relaxed text-[#c6d4ea]">{content.challenge}</p>
       </div>
       <label className="block">
         <span className="sr-only">Your prompt</span>
@@ -132,7 +134,7 @@ export function Round2Question({
         />
       </label>
       <div className="flex items-center justify-between">
-        <span className={`text-sm tabular-nums ${text.length > content.maxChars - 50 ? "text-amber" : "text-white/50"}`}>
+        <span className={`text-sm tabular-nums ${text.length > content.maxChars - 50 ? "text-amber" : "text-mute"}`}>
           {text.length}/{content.maxChars}
         </span>
         <button className="btn btn-primary" disabled={disabled || !text.trim()} onClick={() => { sent.current = true; onSubmit({ text }); }}>

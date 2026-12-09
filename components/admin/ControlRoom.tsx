@@ -52,7 +52,7 @@ export function ControlRoom({ id }: { id: string }) {
     }
   };
 
-  if (!s) return <div className="text-white/50">{error ? error.message : "Loading…"}</div>;
+  if (!s) return <div className="text-mute">{error ? error.message : "Loading…"}</div>;
   const ev = s.event;
   const r = s.round;
   const cur = s.rounds.find((x) => x.round_no === ev.currentRound);
@@ -68,16 +68,17 @@ export function ControlRoom({ id }: { id: string }) {
     <div className="mx-auto max-w-7xl space-y-4">
       {/* Top bar */}
       <GlassCard className="flex flex-wrap items-center gap-4">
-        <button onClick={() => setQrBig(true)} className="rounded-lg bg-white p-1.5" aria-label="Enlarge QR code"><QRCodeSVG value={url} size={64} /></button>
+        <button onClick={() => setQrBig(true)} className="border-2 border-cyan bg-white p-1.5 shadow-[4px_4px_0_#ff5d8f] transition-transform hover:-translate-y-0.5" aria-label="Enlarge QR code"><QRCodeSVG value={url} size={64} /></button>
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="font-display text-2xl font-bold">{ev.name}</h1>
+          <div className="eyebrow text-[0.7rem]">Control room · event</div>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="chroma text-4xl uppercase tracking-[0.08em]">{ev.name}</h1>
             <Pill tone={STATUS_TONE[ev.status]}>{ev.status}</Pill>
             {ev.isDemo && <Pill tone="amber">DEMO</Pill>}
             <Pill>{ev.revealMode === "end_of_round" ? "answers at reveal" : "instant answers"}</Pill>
           </div>
-          <div className="text-sm text-white/60">
-            Code <strong className="font-display tracking-widest text-cyan">{ev.code}</strong> · {s.teams.length} teams · {online} devices online
+          <div className="text-lg tracking-[0.1em] text-mute">
+            Code <strong className="font-normal tracking-[0.3em] text-cyan">{ev.code}</strong>
           </div>
         </div>
         <div className="ml-auto flex flex-wrap gap-2">
@@ -94,19 +95,36 @@ export function ControlRoom({ id }: { id: string }) {
         </div>
       </GlassCard>
 
-      {err && <div role="alert" className="rounded-xl bg-danger/15 px-4 py-2 text-danger">{err}</div>}
+      {/* Stat tiles */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {[
+          { k: "Teams", v: s.teams.length, c: "text-cyan" },
+          { k: "Devices online", v: online, c: "text-success" },
+          { k: "Depth", v: ev.currentRound >= 1 && ev.currentRound <= 5 ? `R${ev.currentRound} · ${ev.currentRound * 100}m` : ev.status === "finished" ? "Surfaced" : "Surface", c: "text-coral" },
+          { k: "Answers in", v: s.perQuestion.reduce((a, q) => a + q.answered, 0), c: "text-amber" },
+        ].map((t) => (
+          <div key={t.k} className="glass px-4 py-3">
+            <div className="eyebrow text-[0.68rem] text-mute">{t.k}</div>
+            <div className={`mt-1 text-4xl leading-none tabular-nums ${t.c}`}>{t.v}</div>
+          </div>
+        ))}
+      </div>
+
+      {err && <div role="alert" className="border-2 border-danger/60 bg-danger/10 px-4 py-2 text-lg text-danger">{err}</div>}
 
       <div className="grid gap-4 lg:grid-cols-[1.2fr_1fr]">
         {/* Round stepper + live timer */}
-        <GlassCard className="space-y-4">
-          <div className="flex flex-wrap gap-2">
+        <GlassCard className="space-y-5" hi>
+          <div className="flex items-center gap-3"><h2 className="eyebrow">Dive control</h2><span className="dashed-rule flex-1" /></div>
+          <div className="grid grid-cols-5 gap-2">
             {([1, 2, 3, 4, 5] as RoundNo[]).map((n) => {
               const rr = s.rounds.find((x) => x.round_no === n);
               const active = ev.currentRound === n;
               return (
-                <div key={n} className={`flex-1 rounded-xl border px-3 py-2 text-sm ${active ? "border-cyan bg-cyan/10" : "border-white/10"}`}>
-                  <div className="font-semibold">R{n} · {ROUNDS[n].title}</div>
-                  <div className="text-xs text-white/50">{rr?.status ?? "locked"}</div>
+                <div key={n} title={ROUNDS[n].title} className={`border-2 px-2 py-2 transition-colors ${active ? "border-coral bg-coral/10 shadow-[0_0_16px_rgba(255,93,143,0.25)]" : rr?.status === "revealed" ? "border-cyan/50 bg-cyan/5" : "border-line"}`}>
+                  <div className="flex items-baseline justify-between"><span className={`text-2xl ${active ? "text-coral" : "text-ink"}`}>R{n}</span><span className="hidden text-xs text-mute sm:inline">{n * 100}m</span></div>
+                  <div className="truncate text-sm text-mute">{ROUNDS[n].title}</div>
+                  <div className={`mt-1 text-xs uppercase tracking-[0.16em] ${rr?.status === "open" ? "text-success" : rr?.status === "revealed" ? "text-cyan" : "text-mute"}`}>{rr?.status ?? "locked"}</div>
                 </div>
               );
             })}
@@ -116,15 +134,15 @@ export function ControlRoom({ id }: { id: string }) {
             {r && (phase === "open" || phase === "paused" || phase === "countdown") ? (
               <TimerRing msLeft={msLeft} totalMs={r.durationS * 1000} size={110} paused={phase === "paused"} />
             ) : (
-              <div className="grid size-[110px] place-items-center rounded-full border border-white/10 text-center text-xs text-white/50">{phase ?? ev.status}</div>
+              <div className="grid size-[110px] place-items-center border-2 border-dashed border-line text-center text-sm uppercase tracking-[0.16em] text-mute">{phase ?? ev.status}</div>
             )}
             <div className="flex-1 space-y-1 text-sm">
               {s.perQuestion.length > 0 && (
                 <>
-                  <div className="text-white/60">Answers per question</div>
+                  <div className="eyebrow text-[0.68rem] text-mute">Answers per question</div>
                   <div className="flex flex-wrap gap-1.5">
                     {s.perQuestion.map((q) => (
-                      <span key={q.id} className="rounded-md bg-white/10 px-2 py-1 tabular-nums">Q{q.position}: {q.answered}/{s.teams.length}</span>
+                      <span key={q.id} className={`border px-2 py-0.5 text-base tabular-nums ${q.answered >= s.teams.length && s.teams.length > 0 ? "border-success/60 text-success" : "border-line-hi text-ink"}`}>Q{q.position} · {q.answered}/{s.teams.length}</span>
                     ))}
                   </div>
                 </>
@@ -133,7 +151,7 @@ export function ControlRoom({ id }: { id: string }) {
           </div>
 
           {/* Contextual controls */}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 border-t-2 border-dashed border-line pt-4">
             {ev.status === "draft" && btn({ action: "open_lobby", kind: "primary", children: <><Users size={18} /> Open lobby</> })}
             {(ev.status === "draft" || ev.status === "lobby") && btn({ action: "start_event", kind: ev.status === "lobby" ? "primary" : "ghost", children: <><Play size={18} /> Start event</> })}
             {cur && ev.status !== "finished" && (
@@ -160,7 +178,7 @@ export function ControlRoom({ id }: { id: string }) {
         </GlassCard>
 
         <GlassCard>
-          <h2 className="mb-2 font-display text-lg font-semibold">Live leaderboard</h2>
+          <div className="mb-3 flex items-center gap-3"><h2 className="eyebrow">Live leaderboard</h2><span className="dashed-rule flex-1" /></div>
           <LeaderboardTable rows={s.leaderboard} />
         </GlassCard>
       </div>
@@ -168,11 +186,11 @@ export function ControlRoom({ id }: { id: string }) {
       {/* Round 1: "Cannot determine" per item, with an optional also-accept toggle */}
       {ev.currentRound === 1 && s.cannotStats.length > 0 && (
         <GlassCard>
-          <h2 className="mb-1 font-display text-lg font-semibold">Round 1 · “Cannot determine” answers</h2>
-          <p className="mb-3 text-sm text-white/60">Tick an item to also accept “Cannot determine” for it. Existing answers are re-scored.</p>
+          <h2 className="eyebrow mb-1">Round 1 · “Cannot determine” answers</h2>
+          <p className="mb-3 text-lg text-mute">Tick an item to also accept “Cannot determine” for it. Existing answers are re-scored.</p>
           <div className="flex flex-wrap gap-2">
             {s.cannotStats.map((c) => (
-              <label key={c.questionId} className={`flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm ${c.accepted ? "border-cyan bg-cyan/10" : "border-white/15"}`}>
+              <label key={c.questionId} className={`flex min-h-[44px] cursor-pointer items-center gap-2 border-2 px-3 text-lg ${c.accepted ? "border-cyan bg-cyan/10" : "border-line hover:border-line-hi"}`}>
                 <input type="checkbox" className="size-4 accent-cyan" checked={c.accepted} disabled={!!busy}
                   onChange={async (e) => {
                     setErr(null);
@@ -188,25 +206,25 @@ export function ControlRoom({ id }: { id: string }) {
 
       {/* Teams */}
       <GlassCard>
-        <h2 className="mb-2 font-display text-lg font-semibold">Teams</h2>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wider text-white/50">
+        <div className="mb-3 flex items-center gap-3"><h2 className="eyebrow">Teams aboard</h2><span className="dashed-rule flex-1" /><span className="text-lg text-mute">{s.teams.length}</span></div>
+        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Teams">
+          <table className="hud-table text-lg">
+            <thead className="text-left">
               <tr><th className="p-2">Team</th><th className="p-2">Captain</th><th className="p-2">Progress</th>{[1, 2, 3, 4, 5].map((n) => <th key={n} className="p-2 text-right">R{n}</th>)}<th className="p-2" /></tr>
             </thead>
             <tbody>
               {s.teams.map((t) => {
                 const lb = s.leaderboard.find((l) => l.teamId === t.id);
                 return (
-                  <tr key={t.id} className="border-t border-white/5">
-                    <td className="p-2"><span className={`mr-2 inline-block size-2 rounded-full ${t.online ? "bg-success" : "bg-white/20"}`} aria-label={t.online ? "online" : "offline"} />{t.name}{t.is_bot && " 🤖"}</td>
-                    <td className="p-2 text-white/60">{t.captain_email ?? "PIN"}</td>
+                  <tr key={t.id}>
+                    <td className="p-2"><span className={`mr-2 inline-block size-2.5 ${t.online ? "bg-success shadow-[0_0_8px_#6cf0a4]" : "bg-line-hi"}`} aria-label={t.online ? "online" : "offline"} />{t.name}{t.is_bot && " 🤖"}</td>
+                    <td className="p-2 text-base text-mute">{t.captain_email ?? "PIN"}</td>
                     <td className="p-2 tabular-nums">
                       {ev.currentRound >= 1 && ev.currentRound <= 5 ? <>R{ev.currentRound}: {t.answered}/{s.totalQuestions} {t.completed && <Check size={14} className="inline text-success" />}</> : "–"}
                     </td>
                     {(lb?.rounds ?? [0, 0, 0, 0, 0]).map((p, i) => <td key={i} className="p-2 text-right tabular-nums">{p}</td>)}
                     <td className="p-2 text-right">
-                      <button className="p-1 text-white/40 hover:text-danger" aria-label={`Remove ${t.name}`}
+                      <button className="p-1 text-mute hover:text-danger" aria-label={`Remove ${t.name}`}
                         onClick={async () => { if (window.confirm(`Remove team "${t.name}" and all its answers?`)) { await api(`/api/admin/teams/${t.id}`, { method: "DELETE" }); void refresh(); } }}>
                         <Trash2 size={16} />
                       </button>
@@ -214,7 +232,7 @@ export function ControlRoom({ id }: { id: string }) {
                   </tr>
                 );
               })}
-              {!s.teams.length && <tr><td colSpan={9} className="p-4 text-center text-white/50">No teams yet. Show the QR code.</td></tr>}
+              {!s.teams.length && <tr><td colSpan={9} className="p-6 text-center text-mute">No teams yet. Show the QR code<span className="animate-blink">_</span></td></tr>}
             </tbody>
           </table>
         </div>
@@ -223,7 +241,7 @@ export function ControlRoom({ id }: { id: string }) {
       {/* End of game */}
       {ev.status === "finished" && (
         <GlassCard className="space-y-3">
-          <h2 className="flex items-center gap-2 font-display text-lg font-semibold"><Swords size={18} /> End of game</h2>
+          <h2 className="eyebrow flex items-center gap-2"><Swords size={16} /> End of game</h2>
           <TiebreakAdmin id={id} state={s} now={now} onChange={refresh} />
           <div className="flex flex-wrap gap-2">
             <a className="btn btn-ghost" href={`/api/admin/events/${id}/export?type=scores`}><Download size={18} /> Scores CSV</a>
@@ -235,16 +253,17 @@ export function ControlRoom({ id }: { id: string }) {
       {qrBig && (
         <Overlay>
           <button className="flex flex-col items-center gap-4" onClick={() => setQrBig(false)} aria-label="Close QR code">
-            <div className="rounded-2xl bg-white p-6"><QRCodeSVG value={url} size={420} /></div>
-            <div className="font-display text-5xl font-black tracking-[0.3em] text-cyan">{ev.code}</div>
-            <div className="text-white/60">{url}</div>
+            <div className="border-4 border-navy-950 bg-white p-6 shadow-[10px_10px_0_#ff5d8f]"><QRCodeSVG value={url} size={420} /></div>
+            <div className="text-7xl tracking-[0.3em] text-cyan">{ev.code}</div>
+            <div className="text-xl text-mute">{url}</div>
           </button>
         </Overlay>
       )}
       {pending && (
         <Overlay>
-          <div className="glass max-w-md space-y-4 p-6">
-            <p className="text-lg">{pending.text}</p>
+          <div className="glass relative max-w-md space-y-5 border-danger/60 p-6">
+            <div className="eyebrow text-danger">Confirm action</div>
+            <p className="text-xl leading-snug">{pending.text}</p>
             <div className="flex justify-end gap-2">
               <button className="btn btn-ghost" onClick={() => setPending(null)}>Cancel</button>
               <button className="btn btn-danger" onClick={() => { const a = pending.action; setPending(null); void act(a); }}>Confirm</button>

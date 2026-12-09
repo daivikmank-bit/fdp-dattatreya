@@ -33,21 +33,22 @@ export function TiebreakPanel({ tb, now, onDone }: { tb: Tb; now: number; onDone
 
   return (
     <Overlay>
-      <div className="glass w-full max-w-lg space-y-4 p-6">
+      <div className="glass panel-hi relative w-full max-w-lg space-y-4 p-6">
+        <div className="absolute -top-[13px] left-6 bg-amber px-2 text-sm uppercase tracking-[0.22em] text-navy-950">Sudden death</div>
         <div className="flex items-center gap-3">
           <Swords className="text-amber" aria-hidden />
-          <h2 className="flex-1 font-display text-2xl font-bold">Tie-breaker!</h2>
+          <h2 className="chroma flex-1 text-4xl uppercase tracking-[0.1em]">Tie-breaker!</h2>
           <TimerRing msLeft={now < opens ? 30_000 : left} totalMs={closes - opens} size={60} />
         </div>
         {now < opens ? (
-          <p className="text-center text-white/70">Get ready…</p>
+          <p className="text-center text-2xl uppercase tracking-[0.3em] text-cyan">Get ready<span className="animate-blink">_</span></p>
         ) : sent ? (
-          <p className="text-center text-success">Answer locked. Waiting for the result…</p>
+          <p className="text-center text-xl text-success">Answer locked. Waiting for the result…</p>
         ) : over ? (
-          <p className="text-center text-danger">Time&apos;s up</p>
+          <p className="text-center text-2xl uppercase tracking-[0.2em] text-danger">Time&apos;s up</p>
         ) : (
           <>
-            <p className="text-lg">{c.question}</p>
+            <p className="prose-read text-base leading-relaxed">{c.question}</p>
             {c.mode === "number" ? (
               <input className="input text-2xl" inputMode="numeric" value={value} placeholder={c.unit ?? "Your answer"}
                 onChange={(e) => setValue(e.target.value.replace(/[^\d.-]/g, ""))} autoFocus />
@@ -56,9 +57,9 @@ export function TiebreakPanel({ tb, now, onDone }: { tb: Tb; now: number; onDone
                 {c.options.map((o) => <Choice key={o.id} selected={choice === o.id} onClick={() => setChoice(o.id)}>{o.text}</Choice>)}
               </div>
             )}
-            {err && <p className="text-sm text-danger">{err}</p>}
+            {err && <p role="alert" className="text-danger">{err}</p>}
             <button className="btn btn-primary w-full" disabled={c.mode === "number" ? value === "" || isNaN(Number(value)) : !choice} onClick={send}>
-              Lock in
+              ▼ Lock in ▼
             </button>
           </>
         )}

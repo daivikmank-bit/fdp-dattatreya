@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft, Download, Save } from "lucide-react";
 import { ROUNDS, type QuestionContent, type RoundNo } from "@/lib/content/types";
 import { CRITERIA, CRITERION_LABEL, totalFromSliders, type Criterion } from "@/lib/scoring/round2-rubric";
 import { api, useLive } from "@/lib/client/hooks";
-import { GlassCard, Pill } from "@/components/game/ui";
+import { GlassCard, Pill, Skeleton } from "@/components/game/ui";
 
 type Sub = {
   id: string; team_id: string; question_id: string; answer: Record<string, unknown>; submitted_at: string;
@@ -26,14 +26,28 @@ export function ReviewPanel({ id, initialRound }: { id: string; initialRound: nu
 
   return (
     <div className="mx-auto max-w-6xl space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Link href={`/admin/events/${id}`} className="btn btn-ghost"><ArrowLeft size={18} /> Control room</Link>
-        {([1, 2, 3, 4, 5] as RoundNo[]).map((n) => (
-          <button key={n} className={`btn ${round === n ? "btn-primary" : "btn-ghost"}`} onClick={() => setRound(n)}>R{n}</button>
-        ))}
-        <span className="ml-2 text-white/60">{ROUNDS[round as RoundNo].title}</span>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="animate-sink">
+          <Link href={`/admin/events/${id}`} className="inline-flex items-center gap-1 text-sm uppercase tracking-[0.2em] text-mute hover:text-cyan"><ArrowLeft size={14} /> Control room</Link>
+          <h1 className="chroma mt-1 text-5xl uppercase tracking-[0.1em]">Answer review</h1>
+          <div className="eyebrow mt-1 text-coral">Round {round} · {ROUNDS[round as RoundNo].title}</div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <a className="btn btn-ghost" href={`/api/admin/events/${id}/export?type=scores`}><Download size={16} /> Scores CSV</a>
+          <a className="btn btn-ghost" href={`/api/admin/events/${id}/export?type=submissions`}><Download size={16} /> Submissions CSV</a>
+        </div>
       </div>
-      {error && <p className="text-danger">{error.message}</p>}
+      <div className="grid grid-cols-5 gap-2" role="tablist" aria-label="Round">
+        {([1, 2, 3, 4, 5] as RoundNo[]).map((n) => (
+          <button key={n} role="tab" aria-selected={round === n} onClick={() => setRound(n)}
+            className={`border-2 px-2 py-2 text-left transition-colors ${round === n ? "border-coral bg-coral/10" : "border-line bg-navy-900/70 hover:border-line-hi"}`}>
+            <span className={`block text-2xl ${round === n ? "text-coral" : "text-ink"}`}>R{n}</span>
+            <span className="block truncate text-sm text-mute">{ROUNDS[n].theme}</span>
+          </button>
+        ))}
+      </div>
+      {error && <p role="alert" className="border-2 border-danger/60 bg-danger/10 px-3 py-2 text-danger">{error.message}</p>}
+      {!data && !error && <div className="space-y-3">{[0, 1].map((i) => <Skeleton key={i} className="h-40" />)}</div>}
       {data && (
         <>
           {round === 4 && <QualityMarks teams={data.teams} subs={data.submissions} adjustments={data.adjustments} onSaved={refresh} />}
@@ -41,10 +55,14 @@ export function ReviewPanel({ id, initialRound }: { id: string; initialRound: nu
             const subs = data.submissions.filter((s) => s.question_id === q.id);
             return (
               <GlassCard key={q.id}>
-                <h2 className="mb-3 font-display text-lg font-semibold">Q{q.position} · {summary(q.content)} <span className="text-sm text-white/50">({subs.length} answers, max {q.max_points})</span></h2>
+                <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <span className="bg-cyan px-2 text-lg text-navy-950">Q{q.position}</span>
+                  <h2 className="min-w-0 flex-1 text-xl tracking-[0.04em]">{summary(q.content)}</h2>
+                  <span className="text-base text-mute">{subs.length} answers · max {q.max_points}</span>
+                </div>
                 <div className="space-y-2">
                   {subs.map((s) => <SubRow key={s.id} sub={s} kind={q.kind} max={Number(q.max_points)} team={teamName(s.team_id)} onSaved={refresh} />)}
-                  {!subs.length && <p className="text-sm text-white/50">No answers yet.</p>}
+                  {!subs.length && <p className="py-2 text-lg text-mute">No answers yet<span className="animate-blink">_</span></p>}
                 </div>
               </GlassCard>
             );
@@ -99,41 +117,41 @@ function SubRow({ sub, kind, max, team, onSaved }: { sub: Sub; kind: string; max
   };
 
   return (
-    <div className="rounded-xl border border-white/10 p-3 text-sm">
+    <div className="border-2 border-line bg-navy-950/40 p-3 transition-colors hover:border-line-hi">
       <div className="flex flex-wrap items-center gap-2">
-        <strong>{team}</strong>
+        <strong className="text-xl font-normal tracking-[0.06em]">{team}</strong>
         <Pill tone="cyan">{Number(sub.final_points)}/{max}</Pill>
         {sub.override_points !== null && <Pill tone="amber">override by {sub.override_by} (auto {Number(sub.auto_points)})</Pill>}
-        <span className="ml-auto text-xs text-white/40">{new Date(sub.submitted_at).toLocaleTimeString()}</span>
+        <span className="ml-auto text-xs text-mute/80">{new Date(sub.submitted_at).toLocaleTimeString()}</span>
       </div>
-      <p className={`mt-1 ${kind === "prompt" ? "whitespace-pre-wrap rounded-lg bg-white/5 p-2" : "text-white/70"}`}>{answerText(kind, sub.answer)}</p>
-      {kind === "collab" && typeof sub.answer.note === "string" && <p className="mt-1 rounded-lg bg-violet/15 p-2 italic">“{sub.answer.note}”</p>}
+      <p className={`prose-read mt-2 text-sm ${kind === "prompt" ? "whitespace-pre-wrap border border-line bg-navy-950/60 p-2" : "text-[#c6d4ea]"}`}>{answerText(kind, sub.answer)}</p>
+      {kind === "collab" && typeof sub.answer.note === "string" && <p className="mt-1 prose-read border-l-4 border-coral bg-coral/10 p-2 text-sm">“{sub.answer.note}”</p>}
 
       <div className="mt-2 flex flex-wrap items-end gap-3">
         {kind === "prompt" ? (
           <>
             {CRITERIA.map((c) => (
               <label key={c} className="text-xs">
-                <span className="block text-white/60">{CRITERION_LABEL[c]}: {sliders[c]}</span>
+                <span className="block text-mute">{CRITERION_LABEL[c]}: {sliders[c]}</span>
                 <input type="range" min={0} max={4} step={1} value={sliders[c]} className="w-24 accent-cyan"
                   onChange={(e) => setSliders({ ...sliders, [c]: Number(e.target.value) })} />
               </label>
             ))}
-            <span className="font-semibold">= {totalFromSliders(sliders)}/20</span>
+            <span className="border-2 border-cyan px-2 text-xl text-cyan">= {totalFromSliders(sliders)}/20</span>
           </>
         ) : (
           <label className="text-xs">
-            <span className="block text-white/60">Override points</span>
+            <span className="block text-mute">Override points</span>
             <input className="input w-24" type="number" min={0} max={max} step={0.5} value={points} onChange={(e) => setPoints(e.target.value)} />
           </label>
         )}
         <label className="min-w-48 flex-1 text-xs">
-          <span className="block text-white/60">Reason (logged)</span>
+          <span className="block text-mute">Reason (logged)</span>
           <input className="input" value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />
         </label>
         <button className="btn btn-primary" disabled={!reason.trim() || (kind !== "prompt" && points === "")} onClick={() => save()}><Save size={16} /> Save</button>
         {sub.override_points !== null && <button className="btn btn-ghost" onClick={() => save(true)}>Clear</button>}
-        {msg && <span className="text-xs text-white/60">{msg}</span>}
+        {msg && <span className="text-xs text-mute">{msg}</span>}
       </div>
     </div>
   );
@@ -142,18 +160,18 @@ function SubRow({ sub, kind, max, team, onSaved }: { sub: Sub; kind: string; max
 function QualityMarks({ teams, subs, adjustments, onSaved }: { teams: Data["teams"]; subs: Sub[]; adjustments: Data["adjustments"]; onSaved: () => void }) {
   return (
     <GlassCard>
-      <h2 className="mb-1 font-display text-lg font-semibold">Round 4 quality of justification (0–2 per team)</h2>
-      <p className="mb-3 text-sm text-white/60">Read each team&apos;s free-text notes below, then award a mark for the whole round.</p>
+      <h2 className="eyebrow mb-1">Round 4 · quality of justification (0–2 per team)</h2>
+      <p className="mb-3 text-lg text-mute">Read each team&apos;s free-text notes below, then award a mark for the whole round.</p>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {teams.map((t) => {
           const cur = adjustments.find((a) => a.team_id === t.id && a.kind === "quality");
           const notes = subs.filter((s) => s.team_id === t.id && s.answer.note).length;
           return (
-            <div key={t.id} className="flex items-center gap-2 rounded-xl bg-white/5 p-2 text-sm">
-              <span className="flex-1 truncate">{t.name} <span className="text-white/40">({notes} notes)</span></span>
+            <div key={t.id} className="flex items-center gap-2 border-2 border-line bg-navy-950/50 p-2 text-lg">
+              <span className="flex-1 truncate">{t.name} <span className="text-mute/80">({notes} notes)</span></span>
               {[0, 1, 2].map((p) => (
                 <button key={p} aria-pressed={Number(cur?.points) === p}
-                  className={`size-9 rounded-lg border ${cur && Number(cur.points) === p ? "border-cyan bg-cyan/20" : "border-white/15"}`}
+                  className={`size-9 border-2 text-lg transition-colors ${cur && Number(cur.points) === p ? "border-coral bg-coral/15 text-coral" : "border-line hover:border-cyan"}`}
                   onClick={async () => { await api("/api/admin/adjustments", { method: "PUT", json: { teamId: t.id, roundNo: 4, kind: "quality", points: p, reason: "quality of justification" } }); onSaved(); }}>
                   {p}
                 </button>

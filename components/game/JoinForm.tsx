@@ -6,7 +6,8 @@ import { api } from "@/lib/client/hooks";
 import { getBrowserClient } from "@/lib/supabase/client";
 import type { PlayState } from "@/lib/client/types";
 import { GoogleButton } from "./GoogleButton";
-import { Logo } from "./ui";
+import { Loader } from "./ui";
+import { Card, SurfacePage } from "./Shell";
 
 type Mode = "new" | "rejoin";
 
@@ -70,73 +71,75 @@ export function JoinForm({ code }: { code: string }) {
     }
   };
 
-  if (checking) return <main className="grid flex-1 place-items-center text-white/50">Loading…</main>;
+  if (checking) return <SurfacePage><div className="glass p-8"><Loader label="Checking in" /></div></SurfacePage>;
 
   if (shownPin) {
     return (
-      <main className="grid flex-1 place-items-center p-6">
-        <div className="glass w-full max-w-sm space-y-4 p-6 text-center">
-          <div className="text-sm uppercase tracking-widest text-white/60">Team PIN for {name}</div>
-          <div className="font-display text-7xl font-black tracking-[0.2em] text-cyan" aria-label={`PIN ${shownPin.split("").join(" ")}`}>{shownPin}</div>
-          <p className="flex items-center justify-center gap-2 text-amber"><Camera size={18} /> Screenshot this!</p>
-          <p className="text-sm text-white/70">Teammates join on their phones with the team name + this PIN. It is shown only once.</p>
-          <button className="btn btn-primary w-full" onClick={() => router.replace(`/play/${code}`)}>Let&apos;s go</button>
-        </div>
-      </main>
+      <SurfacePage>
+        <Card eyebrow={`Team PIN · ${name}`} title="Keep this safe" hi>
+          <div className="flex justify-center gap-2" aria-label={`PIN ${shownPin.split("").join(" ")}`} role="img">
+            {shownPin.split("").map((d, i) => (
+              <span key={i} className="grid h-24 w-16 animate-sink place-items-center border-2 border-cyan bg-navy-950/70 text-7xl text-cyan shadow-[0_0_18px_rgba(77,227,255,0.25)]" style={{ animationDelay: `${i * 90}ms` }}>{d}</span>
+            ))}
+          </div>
+          <p className="mt-6 flex items-center justify-center gap-2 text-xl uppercase tracking-[0.18em] text-amber"><Camera size={20} /> Screenshot this</p>
+          <p className="mt-2 text-center text-lg text-mute">Teammates join on their phones with the team name and this PIN. It is shown only once.</p>
+          <button className="btn btn-primary mt-6 w-full text-xl" onClick={() => router.replace(`/play/${code}`)}>▼ Let&apos;s dive</button>
+        </Card>
+      </SurfacePage>
     );
   }
 
   return (
-    <main className="grid flex-1 place-items-center p-6">
-      <div className="glass w-full max-w-sm space-y-5 p-6">
-        <div className="text-center">
-          <Logo small />
-          <div className="mt-1 text-sm text-white/60">Event <strong className="text-cyan">{code}</strong></div>
-        </div>
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-white/5 p-1" role="tablist">
-          {(["new", "rejoin"] as Mode[]).map((m) => (
-            <button key={m} role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setErr(null); }}
-              className={`min-h-[40px] rounded-lg text-sm font-semibold ${mode === m ? "bg-cyan text-navy-950" : "text-white/70"}`}>
-              {m === "new" ? "New team" : "Rejoin team"}
-            </button>
-          ))}
-        </div>
+    <SurfacePage>
+      <Card eyebrow={<>Event <span className="text-ink">{code}</span></>} title={mode === "new" ? "Join the dive" : "Rejoin team"} hi>
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Join mode">
+            {(["new", "rejoin"] as Mode[]).map((m) => (
+              <button key={m} role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setErr(null); }}
+                className={`min-h-[46px] border-2 text-lg uppercase tracking-[0.18em] transition-colors ${mode === m ? "border-coral bg-coral/10 text-coral" : "border-line text-mute hover:border-cyan hover:text-ink"}`}>
+                {m === "new" ? "New team" : "Rejoin"}
+              </button>
+            ))}
+          </div>
 
-        <label className="block">
-          <span className="mb-1 block text-sm text-white/70">Team name</span>
-          <input className="input" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="e.g. Neural Ninjas" autoComplete="off" />
-        </label>
+          <label className="block">
+            <span className="eyebrow mb-2 block text-[0.72rem]">Team name</span>
+            <input className="input" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="e.g. Neural Ninjas" autoComplete="off" />
+            <span className="mt-1 block text-right text-sm text-mute">{name.trim().length < 3 ? "at least 3 characters" : `${name.length}/24`}</span>
+          </label>
 
-        {mode === "new" ? (
-          <>
-            {googleEmail ? (
-              <p className="text-xs text-white/60">Captain: {googleEmail}. Sign in again on any device to rejoin.</p>
-            ) : (
-              process.env.NEXT_PUBLIC_SUPABASE_URL && (
-                <div className="space-y-2">
-                  <GoogleButton next={`/join/${code}`} label="Continue with Google (captain)" />
-                  <div className="text-center text-xs text-white/40">or join with just a team name: you&apos;ll get a PIN</div>
-                </div>
-              )
-            )}
-            <button className="btn btn-primary w-full" disabled={busy || name.trim().length < 3} onClick={register}>
-              <UserPlus size={18} /> Create team
-            </button>
-          </>
-        ) : (
-          <>
-            <label className="block">
-              <span className="mb-1 block text-sm text-white/70">4-digit PIN</span>
-              <input className="input text-center font-display text-2xl tracking-[0.5em]" inputMode="numeric" maxLength={4}
-                value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} autoComplete="off" />
-            </label>
-            <button className="btn btn-primary w-full" disabled={busy || name.trim().length < 3 || pin.length !== 4} onClick={rejoin}>
-              <KeyRound size={18} /> Rejoin
-            </button>
-          </>
-        )}
-        {err && <p role="alert" className="text-center text-sm text-danger">{err}</p>}
-      </div>
-    </main>
+          {mode === "new" ? (
+            <>
+              {googleEmail ? (
+                <p className="border-l-4 border-cyan pl-3 text-base text-mute">Captain: <span className="text-ink">{googleEmail}</span>. Sign in again on any device to rejoin.</p>
+              ) : (
+                process.env.NEXT_PUBLIC_SUPABASE_URL && (
+                  <div className="space-y-3">
+                    <GoogleButton next={`/join/${code}`} label="Continue with Google (captain)" />
+                    <div className="flex items-center gap-3 text-sm uppercase tracking-[0.2em] text-mute"><span className="dashed-rule flex-1" />or join with a PIN<span className="dashed-rule flex-1" /></div>
+                  </div>
+                )
+              )}
+              <button className="btn btn-primary w-full text-xl" disabled={busy || name.trim().length < 3} onClick={register}>
+                <UserPlus size={20} /> {busy ? "Creating…" : "Create team"}
+              </button>
+            </>
+          ) : (
+            <>
+              <label className="block">
+                <span className="eyebrow mb-2 block text-[0.72rem]">4-digit PIN</span>
+                <input className="input h-16 text-center text-4xl tracking-[0.8em]" inputMode="numeric" maxLength={4}
+                  value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} autoComplete="off" placeholder="····" />
+              </label>
+              <button className="btn btn-primary w-full text-xl" disabled={busy || name.trim().length < 3 || pin.length !== 4} onClick={rejoin}>
+                <KeyRound size={20} /> {busy ? "Checking…" : "Rejoin"}
+              </button>
+            </>
+          )}
+          {err && <p role="alert" className="animate-[shake_0.4s] border-2 border-danger/60 bg-danger/10 px-3 py-2 text-center text-danger">{err}</p>}
+        </div>
+      </Card>
+    </SurfacePage>
   );
 }

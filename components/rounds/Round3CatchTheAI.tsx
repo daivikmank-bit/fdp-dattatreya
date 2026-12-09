@@ -20,27 +20,27 @@ export function Round3Question({
   return (
     <div className="relative space-y-4">
       <div>
-        <div className="text-xs font-semibold uppercase tracking-wider text-cyan">{content.topic}</div>
-        <p className="text-white/70">Asked: {content.question}</p>
+        <div className="eyebrow text-[0.72rem]">{content.topic}</div>
+        <p className="prose-read mt-1 text-sm text-mute">Asked: {content.question}</p>
       </div>
-      <div className="space-y-2 rounded-xl border border-white/10 bg-navy-950/50 p-3">
-        <div className="px-1 text-xs font-semibold text-white/50">AI response: tap the wrong sentence</div>
+      <div className="space-y-2 border-2 border-line bg-navy-950/60 p-3">
+        <div className="flex items-center gap-2 px-1 text-sm uppercase tracking-[0.18em] text-mute"><span className="bg-cyan px-1 text-navy-950">AI</span> response · tap the wrong sentence</div>
         {content.sentences.map((s, i) => {
           const isWrong = key?.wrong.includes(i);
           const picked = sel.includes(i);
           const cls = key
             ? isWrong ? "border-danger bg-danger/15 line-through decoration-danger decoration-2" : picked ? "border-amber/60 bg-amber/10" : "border-transparent"
-            : picked ? "border-danger bg-danger/20" : "border-transparent hover:bg-white/5";
+            : picked ? "border-coral bg-coral/15" : "border-transparent hover:border-line-hi hover:bg-navy-900/80";
           return (
             <button key={i} type="button" disabled={locked} aria-pressed={picked} onClick={() => toggle(i)}
-              className={`block w-full min-h-[44px] rounded-lg border px-3 py-2 text-left leading-relaxed transition-colors ${cls}`}>
+              className={`prose-read block w-full min-h-[44px] border-2 px-3 py-2 text-left text-sm leading-relaxed transition-colors ${cls}`}>
               {s}
             </button>
           );
         })}
       </div>
       <div>
-        <div className="mb-2 text-sm text-white/70">Why is it wrong?</div>
+        <div className="eyebrow mb-3 text-[0.72rem] text-mute">Why is it wrong?</div>
         <div className="space-y-2">
           {content.reasons.map((r) => (
             <Choice key={r.id} selected={reason === r.id} disabled={locked} onClick={() => setReason(r.id)}
@@ -57,18 +57,18 @@ export function Round3Question({
         </button>
       )}
       {reveal && (
-        <div className="relative overflow-hidden rounded-xl border border-white/10 bg-white/5 p-4 text-sm" aria-live="polite">
+        <div className="relative overflow-hidden border-2 border-line bg-navy-950/60 p-4" aria-live="polite">
           <motion.div
             initial={reduce ? false : { scale: 2.2, rotate: -25, opacity: 0 }}
             animate={{ scale: 1, rotate: -8, opacity: 1 }}
             transition={{ duration: 0.6, ease: "backOut" }}
-            className="pointer-events-none absolute right-3 top-3 rounded-md border-2 border-danger px-2 py-1 font-display text-xs font-black tracking-widest text-danger"
+            className="pointer-events-none absolute right-3 top-3 border-2 border-danger bg-navy-950/80 px-2 py-1 text-base tracking-[0.2em] text-danger"
           >
             VERIFY BEFORE TRUSTING
           </motion.div>
-          <div className={`mb-1 pr-40 font-semibold ${feedback!.points >= 3 ? "text-success" : "text-amber"}`}>+{feedback!.points} / 4</div>
-          <p className="text-white/85">{reveal.explanation}</p>
-          {reveal.tip && <p className="mt-2 text-cyan">Tip: {reveal.tip}</p>}
+          <div className={`mb-1 pr-40 text-2xl ${feedback!.points >= 3 ? "text-success" : "text-amber"}`}>+{feedback!.points} / 4</div>
+          <p className="prose-read text-sm leading-relaxed text-[#c6d4ea]">{reveal.explanation}</p>
+          {reveal.tip && <p className="mt-2 text-lg text-cyan">Tip: {reveal.tip}</p>}
         </div>
       )}
     </div>

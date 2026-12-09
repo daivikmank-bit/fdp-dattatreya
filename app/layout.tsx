@@ -1,21 +1,21 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { IBM_Plex_Mono, VT323 } from "next/font/google";
 import "./globals.css";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"] });
+const pixel = VT323({ variable: "--font-pixel", subsets: ["latin"], weight: "400" });
+const plex = IBM_Plex_Mono({ variable: "--font-plex", subsets: ["latin"], weight: ["400", "500"] });
 
 export const metadata: Metadata = {
   title: "AI Quest 2026",
-  description: "Human + AI Collaboration Challenge. Think Like a Human. Work with AI. Excel Together.",
+  description: "Human + AI Collaboration Challenge. Five rounds, one dive. Think like a human, work with AI, excel together.",
 };
 
-export const viewport: Viewport = { themeColor: "#070B1F", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#050A14", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} ${grotesk.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+    <html lang="en" className={`${pixel.variable} ${plex.variable} h-full`}>
+      <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>
   );
 }

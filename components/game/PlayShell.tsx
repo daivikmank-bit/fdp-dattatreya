@@ -8,7 +8,9 @@ import type { Feedback } from "@/lib/engine/play";
 import type { LeaderboardResponse, PlayState } from "@/lib/client/types";
 import { api, useEventChannel, useLive, useNow, useServerOffset } from "@/lib/client/hooks";
 import { play, setMuted, unlockAudio, useMuted } from "@/lib/client/sounds";
-import { GlassCard, Logo, Overlay, Pill, ProgressDots, ScoreCounter, TimerRing } from "./ui";
+import { GlassCard, Loader, Overlay, Pill, ProgressDots, ScoreCounter, TimerRing, Bot } from "./ui";
+import { Scene } from "@/components/scene/Scene";
+import { Icon } from "@/components/scene/pixel";
 import { LeaderboardTable } from "@/components/leaderboard/LeaderboardTable";
 import { FinalCeremony } from "@/components/leaderboard/FinalCeremony";
 import { Round1Question } from "@/components/rounds/Round1HumanOrAI";
@@ -95,29 +97,43 @@ export function PlayShell({ code }: { code: string }) {
 
   if (!s) {
     return (
-      <main className="grid flex-1 place-items-center p-6 text-white/60">
-        {state.error && state.error.status !== 401 ? `Couldn't load: ${state.error.message}` : "Loading…"}
-      </main>
+      <>
+        <Scene variant="depth" level={1} gauge={false} />
+        <main className="relative z-10 grid flex-1 place-items-center p-6 text-mute">
+          {state.error && state.error.status !== 401
+            ? <div role="alert" className="glass max-w-sm p-6 text-center text-lg">Couldn&apos;t load: {state.error.message}</div>
+            : <Loader label="Descending" />}
+        </main>
+      </>
     );
   }
 
   const ev = s.event;
   const total = s.roundScores.reduce((a, b) => a + b, 0);
 
+  const inRound = ev.status !== "finished" && ev.currentRound >= 1 && ev.currentRound <= 5 && ev.status !== "draft" && ev.status !== "lobby";
+
   return (
-    <div className="flex min-h-dvh flex-col" onPointerDown={unlockAudio}>
-      <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-white/10 bg-navy-950/70 px-4 py-2 backdrop-blur">
-        <span className="shrink-0 whitespace-nowrap"><Logo small /></span>
-        <span className="min-w-0 truncate text-sm text-white/70">· {s.team.name}</span>
-        {ev.isDemo && <span className="shrink-0 rounded bg-amber px-1.5 py-0.5 text-[10px] font-black text-navy-950">DEMO</span>}
-        <span className="ml-auto shrink-0 whitespace-nowrap font-display font-bold text-cyan" aria-label={`Total score ${total}`}><ScoreCounter value={total} /> pts</span>
-        <span title={connected ? "Live" : "Reconnecting… (polling)"}>{connected ? <Wifi size={16} className="text-success" /> : <WifiOff size={16} className="text-amber" />}</span>
-        <button className="p-2" aria-label={muted ? "Unmute" : "Mute"} onClick={() => setMuted(!muted)}>
-          {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-        </button>
+    <div className="relative flex min-h-dvh flex-col" onPointerDown={unlockAudio}>
+      {/* lobby and the finale happen at the surface; each round dives a level deeper */}
+      <Scene variant={inRound ? "depth" : "surface"} level={inRound ? ev.currentRound : 0} />
+
+      <header className="sticky top-0 z-40 border-b-2 border-line bg-navy-950/85">
+        <div className="mx-auto flex max-w-3xl items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4">
+          <span className="shrink-0 whitespace-nowrap text-xl uppercase tracking-[0.12em]"><span className="chroma"><span className="sm:hidden">AQ</span><span className="hidden sm:inline">AI Quest</span></span></span>
+          <span className="min-w-0 truncate border-l-2 border-line pl-2 text-lg text-mute">{s.team.name}</span>
+          {ev.isDemo && <span className="shrink-0 bg-amber px-1 text-sm tracking-[0.1em] text-navy-950">DEMO</span>}
+          <span className="ml-auto shrink-0 whitespace-nowrap border-2 border-cyan/60 bg-navy-900 px-1.5 text-xl tracking-[0.06em] text-cyan" aria-label={`Total score ${total}`}><ScoreCounter value={total} /><span className="ml-1 text-sm text-mute">PTS</span></span>
+          <span className="grid h-9 w-6 shrink-0 place-items-center" title={connected ? "Live" : "Reconnecting… (polling)"}>
+            {connected ? <Wifi size={16} className="text-success" aria-label="Live" /> : <WifiOff size={16} className="animate-blink text-amber" aria-label="Reconnecting" />}
+          </span>
+          <button className="icon-btn h-9 w-9 shrink-0" aria-label={muted ? "Unmute" : "Mute"} onClick={() => setMuted(!muted)}>
+            {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+          </button>
+        </div>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 p-4 sm:p-6">
+      <main className="relative z-10 mx-auto w-full max-w-3xl flex-1 p-4 sm:p-6">
         {ev.status === "finished" ? (
           <FinalCeremony rows={board.data?.rows ?? []} announced={ev.winnersAnnounced} myTeamId={s.team.id} />
         ) : ev.status === "draft" || ev.status === "lobby" || ev.currentRound === 0 ? (
@@ -130,16 +146,17 @@ export function PlayShell({ code }: { code: string }) {
       {s.tiebreak && <TiebreakPanel tb={s.tiebreak as any} now={now} onDone={refreshState} />}
       {ev.status === "paused" && ev.currentRound <= 5 && (
         <Overlay>
-          <div className="text-center">
-            <PauseCircle size={64} className="mx-auto text-amber" />
-            <div className="mt-3 font-display text-2xl font-bold">Paused by facilitator</div>
+          <div className="glass panel-hi p-8 text-center">
+            <PauseCircle size={56} className="mx-auto text-amber" />
+            <div className="chroma mt-3 text-4xl uppercase tracking-[0.14em]">Paused</div>
+            <div className="mt-1 text-lg tracking-[0.12em] text-mute">The facilitator has paused the clock. Hold your breath.</div>
           </div>
         </Overlay>
       )}
       <AnimatePresence>
         {toast && (
           <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ opacity: 0 }} role="alert"
-            className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md rounded-xl bg-danger/90 px-4 py-3 text-center font-semibold text-white">
+            className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md border-2 border-danger bg-[#3a0c18] px-4 py-3 text-center text-lg tracking-[0.06em] text-[#ffd5db] shadow-[6px_6px_0_rgba(2,5,12,0.7)]">
             {toast}
           </motion.div>
         )}
@@ -152,18 +169,22 @@ function Lobby({ name, code }: { name: string; code: string }) {
   const muted = useMuted();
   const router = useRouter();
   return (
-    <div className="space-y-6 pt-8 text-center">
-      <Logo />
-      <GlassCard>
-        <div className="text-sm uppercase tracking-widest text-white/50">You&apos;re in</div>
-        <div className="font-display text-3xl font-bold">{name}</div>
-        <p className="mt-2 text-white/70">Waiting for the facilitator to start. Event code <strong className="text-cyan">{code}</strong></p>
-      </GlassCard>
+    <div className="space-y-6 pt-[6vh] text-center">
+      <motion.div initial={{ opacity: 0, y: -14 }} animate={{ opacity: 1, y: 0 }} className="glass panel-hi relative p-6 sm:p-8">
+        <div className="absolute -top-[13px] left-1/2 -translate-x-1/2 bg-cyan px-2 text-sm uppercase tracking-[0.22em] text-navy-950">You&apos;re aboard</div>
+        <Bot scale={5} className="mx-auto animate-bob" />
+        <div className="chroma mt-4 break-words text-5xl uppercase tracking-[0.1em]">{name}</div>
+        <p className="mt-3 text-xl text-mute">Waiting at the surface for the facilitator to start the dive.</p>
+        <div className="mt-4 inline-flex items-center gap-2 border-2 border-line px-3 py-1 text-lg tracking-[0.3em] text-mute">EVENT <span className="text-cyan">{code}</span></div>
+        <div className="mt-5 flex justify-center gap-1" aria-hidden>
+          {[0, 1, 2].map((i) => <span key={i} className="h-2.5 w-2.5 animate-blink bg-cyan" style={{ animationDelay: `${i * 0.25}s` }} />)}
+        </div>
+      </motion.div>
       <button className="btn btn-ghost" onClick={() => { unlockAudio(); setMuted(false); play("correct"); }}>
-        <Volume2 size={18} /> {muted ? "Sound is muted: tap to enable" : "Tap to enable sound"}
+        <Volume2 size={18} /> {muted ? "Sound muted · tap to enable" : "Tap to enable sound"}
       </button>
       <form action="/api/teams/leave" method="post" onSubmit={async (e) => { e.preventDefault(); await api("/api/teams/leave", { method: "POST" }); router.replace(`/join/${code}`); }}>
-        <button className="inline-flex items-center gap-1 text-xs text-white/40 underline"><LogOut size={12} /> Not your team? Leave on this device</button>
+        <button className="inline-flex items-center gap-1 text-sm uppercase tracking-[0.16em] text-mute underline decoration-dotted underline-offset-4 hover:text-ink"><LogOut size={12} /> Not your team? Leave on this device</button>
       </form>
     </div>
   );
@@ -220,15 +241,15 @@ function RoundView({
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <div className="text-xs font-semibold uppercase tracking-wider text-fuchsia-300">Round {n} · {meta.theme}</div>
-          <h2 className="truncate font-display text-xl font-bold">{meta.title}</h2>
-          <div className="mt-2"><ProgressDots total={qs.length} current={idx} done={answeredIdx} /></div>
+          <div className="eyebrow text-[0.72rem] text-coral">Round {n} · {meta.theme} · {n * 100}m</div>
+          <h2 className="text-2xl uppercase leading-tight tracking-[0.06em] sm:text-3xl">{meta.title}</h2>
+          <div className="mt-2 flex items-center gap-3"><ProgressDots total={qs.length} current={idx} done={answeredIdx} /><span className="text-base tracking-[0.14em] text-mute">{idx + 1}/{qs.length}</span></div>
         </div>
-        {revealed ? <Pill tone="violet">Revealed</Pill> : <TimerRing msLeft={msLeft} totalMs={r.durationS * 1000} paused={phase === "paused"} />}
+        {revealed ? <Pill tone="violet">Revealed</Pill> : <TimerRing msLeft={msLeft} totalMs={r.durationS * 1000} paused={phase === "paused"} size={84} />}
       </div>
 
       <AnimatePresence mode="wait">
-        <motion.div key={q.id} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.25 }}>
+        <motion.div key={q.id} initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
           <GlassCard>
             {content.kind === "human_or_ai" && <Round1Question key={q.id} content={content} {...common} />}
             {content.kind === "prompt" && <Round2Question key={q.id} qid={q.id} content={content} msLeft={msLeft} {...common} />}
@@ -251,31 +272,43 @@ function RoundView({
   );
 }
 
+const ROUND_ICON: Record<RoundNo, string> = { 1: "eye", 2: "pen", 3: "bug", 4: "hands", 5: "scale" };
+
 function RoundIntro({ n, solo }: { n: RoundNo; solo: boolean }) {
   const m = ROUNDS[n];
   const [busy, setBusy] = useState(false);
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-4 pt-6">
-      <div className="rounded-3xl bg-gradient-to-br from-violet to-fuchsia p-[1px]">
-        <div className="rounded-3xl bg-navy-950/90 p-6 sm:p-8">
-          <div className="text-sm font-semibold uppercase tracking-widest text-fuchsia-300">Round {n} · {m.theme}</div>
-          <h1 className="mt-1 font-display text-3xl font-black sm:text-4xl">{m.title}</h1>
-          <ul className="mt-4 space-y-2">
-            {m.bullets.map((b) => <li key={b} className="flex gap-2"><span className="text-cyan">▸</span>{b}</li>)}
-          </ul>
-          <div className="mt-5 flex gap-2">
-            <Pill tone="cyan">{n === 2 ? "90 s writing" : `${Math.round(m.durationS / 60)} min`}</Pill>
-            <Pill tone="violet">20 points</Pill>
-          </div>
+    <motion.div initial={{ opacity: 0, y: -18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="space-y-5 pt-4">
+      <div className="text-center">
+        <div className="eyebrow">Descending to {n * 100} m</div>
+        <div className="chroma-lg mt-2 text-[7rem] leading-none sm:text-[9rem]" aria-hidden>{String(n).padStart(2, "0")}</div>
+      </div>
+      <div className="glass panel-hi relative p-6 sm:p-8">
+        <div className="absolute -top-[13px] left-6 bg-coral px-2 text-sm uppercase tracking-[0.22em] text-navy-950">Round {n} · {m.theme}</div>
+        <div className="flex items-center gap-4">
+          <span className="grid h-14 w-14 shrink-0 place-items-center border-2 border-line-hi bg-navy-950/70"><Icon name={ROUND_ICON[n]} color="#4de3ff" scale={4} /></span>
+          <h1 className="text-4xl uppercase leading-none tracking-[0.08em] sm:text-5xl">{m.title}</h1>
+        </div>
+        <ul className="mt-6 space-y-3">
+          {m.bullets.map((b, i) => (
+            <motion.li key={b} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.25 + i * 0.1 }} className="flex gap-3 text-xl leading-snug">
+              <span className="text-cyan" aria-hidden>▸</span>{b}
+            </motion.li>
+          ))}
+        </ul>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Pill tone="cyan">{n === 2 ? "90 s writing" : `${Math.round(m.durationS / 60)} min`}</Pill>
+          <Pill tone="violet">20 points</Pill>
+          <Pill>Badge · {m.badge}</Pill>
         </div>
       </div>
       {solo ? (
-        <button className="btn btn-primary w-full" disabled={busy}
+        <button className="btn btn-primary h-16 w-full text-xl tracking-[0.18em] sm:text-2xl sm:tracking-[0.3em]" disabled={busy}
           onClick={async () => { setBusy(true); await api("/api/demo/advance", { method: "POST", json: { action: "start" } }).catch(() => setBusy(false)); }}>
-          Start round {n}
+          ▼ Start round {n} ▼
         </button>
       ) : (
-        <p className="text-center text-sm text-white/50">Get ready. The facilitator will start the timer.</p>
+        <p className="text-center text-lg uppercase tracking-[0.2em] text-mute">Get ready<span className="animate-blink">_</span> the facilitator will start the timer</p>
       )}
     </motion.div>
   );
@@ -287,9 +320,9 @@ function Countdown({ msToOpen }: { msToOpen: number }) {
     <div className="grid place-items-center pt-24" aria-live="assertive">
       <AnimatePresence mode="popLayout">
         <motion.div key={n} initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }}
-          className="font-display text-9xl font-black text-gradient">{n}</motion.div>
+          className="chroma-lg text-[12rem] leading-none">{n}</motion.div>
       </AnimatePresence>
-      <div className="mt-4 text-white/60">Get ready…</div>
+      <div className="mt-6 text-2xl uppercase tracking-[0.4em] text-cyan">Get ready<span className="animate-blink">_</span></div>
     </div>
   );
 }
@@ -311,41 +344,41 @@ function RoundComplete({
 
   return (
     <div className="space-y-4">
-      <GlassCard className="text-center">
-        <div className="text-sm uppercase tracking-widest text-white/50">{timeUp ? "Time's up" : "Round complete"} · Round {n}</div>
-        <div className="font-display text-6xl font-black text-cyan"><ScoreCounter value={score} /><span className="text-2xl text-white/40">/20</span></div>
+      <GlassCard className="text-center" hi>
+        <div className="eyebrow text-[0.75rem]">{timeUp ? "Time's up" : "Round complete"} · Round {n} · {n * 100} m reached</div>
+        <div className="mt-2 text-8xl leading-none text-cyan [text-shadow:0_0_24px_rgba(77,227,255,0.45)]"><ScoreCounter value={score} /><span className="text-3xl text-mute">/20</span></div>
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           {speed && <Pill tone="amber">Speed bonus +{speed.points}</Pill>}
           {quality && <Pill tone="violet">Quality mark +{quality.points}</Pill>}
           {n === 2 && <Pill>Indicative: your facilitator may adjust</Pill>}
         </div>
         {(s.event.revealMode === "instant" || revealed) && (
-          <button className="mt-3 text-sm text-cyan underline" onClick={onReview}>Review your answers</button>
+          <button className="btn btn-ghost mt-4" onClick={onReview}>Review your answers</button>
         )}
       </GlassCard>
 
       {calib && (calib.highN > 0 || s.cannotTeams !== null) && (
         <GlassCard>
-          <h3 className="font-display font-semibold">Calibration check</h3>
+          <h3 className="eyebrow mb-2">Calibration check</h3>
           {calib.highN > 0 && (
-            <p className="text-white/80">You were <strong>Very</strong> confident on {calib.highN} item{calib.highN === 1 ? "" : "s"} and right on {calib.highRight}.</p>
+            <p className="text-lg text-[#c6d4ea]">You were <strong>Very</strong> confident on {calib.highN} item{calib.highN === 1 ? "" : "s"} and right on {calib.highRight}.</p>
           )}
           {s.cannotTeams !== null && (
-            <p className="mt-2 text-white/80">
+            <p className="mt-2 text-lg text-[#c6d4ea]">
               <strong>{s.cannotTeams}</strong> team{s.cannotTeams === 1 ? "" : "s"} chose <em>Cannot determine</em> at least once. It&apos;s an honest
               answer: every item here has a known origin, so it doesn&apos;t score, but in real work admitting uncertainty beats a confident wrong guess.
             </p>
           )}
-          <p className="mt-2 text-sm text-white/60">Visual inspection alone cannot reliably establish authorship. AI detectors and human judgment both produce false positives and false negatives.</p>
+          <p className="mt-2 text-sm text-mute">Visual inspection alone cannot reliably establish authorship. AI detectors and human judgment both produce false positives and false negatives.</p>
         </GlassCard>
       )}
 
-      <GlassCard className="border-fuchsia/40">
+      <GlassCard className="border-amber/50">
         <div className="flex gap-3">
           <Lightbulb className="shrink-0 text-amber" aria-hidden />
           <div>
-            <div className="text-xs font-semibold uppercase tracking-wider text-amber">Learning takeaway</div>
-            <p className="font-display text-lg font-semibold">{m.takeaway}</p>
+            <div className="eyebrow text-[0.72rem] text-amber">Learning takeaway</div>
+            <p className="mt-1 text-2xl leading-snug">{m.takeaway}</p>
           </div>
         </div>
       </GlassCard>
@@ -354,7 +387,7 @@ function RoundComplete({
 
       {board && (
         <GlassCard>
-          <div className="mb-2 text-sm text-white/60">{s.event.soloDemo ? "Leaderboard" : "Waiting for the next round…"}</div>
+          <div className="eyebrow mb-3 text-[0.72rem]">{s.event.soloDemo ? "Leaderboard" : <>Waiting for the next round<span className="animate-blink">_</span></>}</div>
           <LeaderboardTable rows={board.rows} highlight={s.team.id} limit={8} />
         </GlassCard>
       )}

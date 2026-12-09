@@ -1,9 +1,10 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Bot, Play } from "lucide-react";
+import { Play } from "lucide-react";
 import { api } from "@/lib/client/hooks";
-import { Logo } from "./ui";
+import { Bot } from "./ui";
+import { Card, SurfacePage } from "./Shell";
 
 export function DemoStart() {
   const router = useRouter();
@@ -22,23 +23,27 @@ export function DemoStart() {
     }
   };
   return (
-    <main className="grid flex-1 place-items-center p-6">
-      <div className="glass w-full max-w-sm space-y-5 p-6 text-center">
-        <Logo small />
-        <div>
-          <h1 className="font-display text-2xl font-bold">Try the demo</h1>
-          <p className="mt-1 text-sm text-white/70">Play all 5 rounds against 8 bot teams. You control the pace: no facilitator needed.</p>
+    <SurfacePage>
+      <Card eyebrow="Practice dive · solo" title="Try the demo" hi>
+        <p className="text-lg leading-snug text-mute">Play all 5 rounds against 8 bot teams. You control the pace: no facilitator needed.</p>
+        <div className="my-6 grid grid-cols-8 gap-1" aria-hidden>
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="grid aspect-square place-items-center border border-line bg-navy-950/60">
+              <Bot scale={2} className="animate-bob" />
+            </div>
+          ))}
         </div>
-        <div className="flex justify-center gap-1 text-cyan">{Array.from({ length: 8 }, (_, i) => <Bot key={i} size={18} aria-hidden />)}</div>
-        <label className="block text-left">
-          <span className="mb-1 block text-sm text-white/70">Your team name</span>
-          <input className="input" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="e.g. Curious Cats" />
-        </label>
-        <button className="btn btn-primary w-full" disabled={busy || name.trim().length < 3} onClick={start}>
-          <Play size={18} /> {busy ? "Setting up…" : "Start demo"}
-        </button>
-        {err && <p role="alert" className="text-sm text-danger">{err}</p>}
-      </div>
-    </main>
+        <form onSubmit={(e) => { e.preventDefault(); if (!busy && name.trim().length >= 3) void start(); }}>
+          <label className="block">
+            <span className="eyebrow mb-2 block text-[0.72rem]">Your team name</span>
+            <input className="input" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} placeholder="e.g. Curious Cats" />
+          </label>
+          <button className="btn btn-primary mt-5 w-full text-xl" disabled={busy || name.trim().length < 3}>
+            <Play size={18} /> {busy ? "Setting up…" : "Start demo"}
+          </button>
+        </form>
+        {err && <p role="alert" className="mt-4 border-2 border-danger/60 bg-danger/10 px-3 py-2 text-center text-danger">{err}</p>}
+      </Card>
+    </SurfacePage>
   );
 }
