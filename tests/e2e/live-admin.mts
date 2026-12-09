@@ -240,7 +240,13 @@ async function main() {
   // --- CSV
   const csv = await admin.call(`/api/admin/events/${eventId}/export?type=scores`);
   const text = String(csv.data);
-  check("scores CSV: BOM + header", text.startsWith("﻿position,team,captain_email") && csv.headers.get("content-type")!.includes("text/csv"));
+  // text() drops a leading BOM, so check Excel's UTF-8 marker (EF BB BF) on the raw bytes.
+  const rawRes = await fetch(`${B}/api/admin/events/${eventId}/export?type=scores`, {
+    headers: { Cookie: [...admin.jar].map(([k, v]) => `${k}=${v}`).join("; ") },
+  });
+  const raw = Buffer.from(await rawRes.arrayBuffer());
+  const bom = raw[0] === 0xef && raw[1] === 0xbb && raw[2] === 0xbf;
+  check("scores CSV: UTF-8 BOM + header", bom && text.replace(/^\uFEFF/, "").startsWith("position,team,captain_email") && csv.headers.get("content-type")!.includes("text/csv"));
   check("scores CSV leaves bots out by default", text.trim().split(/\r\n/).length === 3, `${text.trim().split(/\r\n/).length - 1} rows`);
   const csv2 = String((await admin.call(`/api/admin/events/${eventId}/export?type=submissions`)).data);
   check("submissions CSV has the override reason", csv2.includes("named the audience verbally"));

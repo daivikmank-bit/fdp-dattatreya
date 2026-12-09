@@ -74,6 +74,7 @@ export function ControlRoom({ id }: { id: string }) {
             <h1 className="font-display text-2xl font-bold">{ev.name}</h1>
             <Pill tone={STATUS_TONE[ev.status]}>{ev.status}</Pill>
             {ev.isDemo && <Pill tone="amber">DEMO</Pill>}
+            <Pill>{ev.revealMode === "end_of_round" ? "answers at reveal" : "instant answers"}</Pill>
           </div>
           <div className="text-sm text-white/60">
             Code <strong className="font-display tracking-widest text-cyan">{ev.code}</strong> · {s.teams.length} teams · {online} devices online

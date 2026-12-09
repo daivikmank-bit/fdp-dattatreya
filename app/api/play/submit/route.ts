@@ -9,6 +9,7 @@ import { acceptsSubmissions } from "@/lib/engine/state";
 import { buildFeedback } from "@/lib/engine/play";
 import { broadcast } from "@/lib/engine/broadcast";
 import { scorers } from "@/lib/scoring";
+import { llmEnabled, scoreR2Llm } from "@/lib/scoring/round2-llm";
 import { rateLimit } from "@/lib/rate-limit";
 
 const GRACE = Number(process.env.SUBMIT_GRACE_MS ?? 2000);
@@ -33,7 +34,10 @@ export const POST = handle(async (req: Request) => {
 
   const { data: k } = await db().from("answer_keys").select("key, reveal").eq("question_id", q.id).single();
   if (!k) throw new HttpError(500, "Missing answer key");
-  const scored = scorers[q.kind as Exclude<QuestionKind, "tiebreak">](answer, k.key);
+  // Round 2 can use the optional AI grader; it falls back to the heuristic on its own.
+  const scored = q.kind === "prompt" && llmEnabled()
+    ? await scoreR2Llm(answer as { text: string })
+    : scorers[q.kind as Exclude<QuestionKind, "tiebreak">](answer, k.key);
   const points = Math.max(0, Math.min(Number(q.max_points), scored.points));
 
   // on conflict do nothing: a question is scored once per team

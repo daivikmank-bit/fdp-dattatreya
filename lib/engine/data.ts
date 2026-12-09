@@ -35,12 +35,12 @@ export async function roundsOf(eventId: string): Promise<RoundRow[]> {
   return (data ?? []) as RoundRow[];
 }
 
-export async function createEvent(opts: { name?: string; isDemo?: boolean; createdBy?: string | null }) {
+export async function createEvent(opts: { name?: string; isDemo?: boolean; createdBy?: string | null; revealMode?: "instant" | "end_of_round" }) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = newEventCode();
     const { data, error } = await db()
       .from("events")
-      .insert({ code, name: opts.name || "AI Quest 2026", is_demo: !!opts.isDemo, created_by: opts.createdBy ?? null })
+      .insert({ code, name: opts.name || "AI Quest 2026", is_demo: !!opts.isDemo, created_by: opts.createdBy ?? null, reveal_mode: opts.revealMode ?? "instant" })
       .select(EVENT_COLS)
       .single();
     if (error?.code === "23505") continue; // code collision

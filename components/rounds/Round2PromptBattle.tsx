@@ -60,7 +60,7 @@ export function Round2Question({
   }, [msLeft, answer, onSubmit]);
 
   if (answer) {
-    const d = feedback?.detail as { scores?: Record<Criterion, number>; matches?: Match[] } | undefined;
+    const d = feedback?.detail as { scores?: Record<Criterion, number>; matches?: Match[]; grader?: string; rationale?: string } | undefined;
     const extra = feedback?.extra as { improved?: { original: string; additions: { criterion: Criterion; sentence: string }[] }; modelPrompt?: string } | undefined;
     const reveal = feedback?.reveal as (Reveal & { whatMakesItEffective?: string[] }) | undefined;
     return (
@@ -86,6 +86,9 @@ export function Round2Question({
                 </div>
               ))}
             </div>
+            {d.grader === "llm" && d.rationale && (
+              <p className="mt-3 rounded-xl bg-white/5 p-3 text-sm text-white/80"><span className="font-semibold text-cyan">AI grader:</span> {d.rationale}</p>
+            )}
           </section>
         )}
         {extra?.improved && extra.improved.additions.length > 0 && (

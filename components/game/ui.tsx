@@ -20,7 +20,7 @@ export function Pill({ children, tone = "default" }: { children: ReactNode; tone
 
 export function ProgressDots({ total, current, done }: { total: number; current: number; done: Set<number> }) {
   return (
-    <div className="flex items-center gap-1.5" aria-label={`Question ${current + 1} of ${total}`}>
+    <div className="flex items-center gap-1.5" role="img" aria-label={`Question ${current + 1} of ${total}`}>
       {Array.from({ length: total }, (_, i) => (
         <span
           key={i}

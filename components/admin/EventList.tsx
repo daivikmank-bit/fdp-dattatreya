@@ -12,11 +12,12 @@ export function EventList() {
   const { data, refresh, error } = useLive<{ events: Ev[] }>("/api/admin/events");
   const [name, setName] = useState("AI Quest 2026");
   const [busy, setBusy] = useState(false);
+  const [revealMode, setRevealMode] = useState<"instant" | "end_of_round">("instant");
   const router = useRouter();
   const create = async (isDemo: boolean) => {
     setBusy(true);
     try {
-      const r = await api<{ event: Ev }>("/api/admin/events", { method: "POST", json: { name: isDemo ? `${name} (rehearsal)` : name, isDemo } });
+      const r = await api<{ event: Ev }>("/api/admin/events", { method: "POST", json: { name: isDemo ? `${name} (rehearsal)` : name, isDemo, revealMode } });
       router.push(`/admin/events/${r.event.id}`);
     } finally {
       setBusy(false);
@@ -32,6 +33,18 @@ export function EventList() {
           <button className="btn btn-primary shrink-0" disabled={busy} onClick={() => create(false)}><Plus size={18} /> Create event</button>
           <button className="btn btn-ghost shrink-0" disabled={busy} onClick={() => create(true)}><FlaskConical size={18} /> Demo event</button>
         </div>
+        <fieldset className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+          <legend className="sr-only">When teams see the answers</legend>
+          <span className="text-white/60">Show answers:</span>
+          <label className="flex items-center gap-2">
+            <input type="radio" name="reveal" checked={revealMode === "instant"} onChange={() => setRevealMode("instant")} />
+            straight after each answer
+          </label>
+          <label className="flex items-center gap-2">
+            <input type="radio" name="reveal" checked={revealMode === "end_of_round"} onChange={() => setRevealMode("end_of_round")} />
+            only when I reveal the round
+          </label>
+        </fieldset>
       </GlassCard>
       <GlassCard>
         <h2 className="mb-3 font-display text-xl font-semibold">Events</h2>
