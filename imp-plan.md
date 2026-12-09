@@ -80,7 +80,7 @@ flowchart LR
 | QR codes | `qrcode.react` | Encodes the join link with the event code |
 | Confetti | `canvas-confetti` | Used on the final screen and for round wins |
 | Sound | Small OGG/MP3 files played with the Web Audio API | Mute toggle on every screen |
-| Optional AI grader | Claude API or another LLM, called only from the server | Indicative scoring for Round 2, off by default |
+| Optional AI grader | Off by default (free rule-based rubric). If wanted, a free-tier LLM API such as Google Gemini, called only from the server | Indicative scoring for Round 2 |
 | Testing | Vitest (scoring logic), Playwright (end to end), k6 (load) | |
 | Hosting | Vercel | A preview deploy for every branch |
 
@@ -500,18 +500,18 @@ The scorers live in `lib/scoring/*` as **pure functions with no I/O**, which mak
 
 ### Round 1 – Human or AI? (4 min, 20 pts)
 
-**Content: 8 items, 4 human and 4 AI.** The organisers prepare everything in advance and keep proof of where each item came from.
+**Content: 8 items, 4 human and 4 AI.** The full text, answer keys and facilitator notes are in the companion file **AI-Quest-2026-Question-Bank.docx**, which is the source of truth for all question content. The organisers keep proof of where each item came from.
 
 | # | Type | Source |
 | --- | --- | --- |
-| 1 | Paragraph explaining artificial intelligence | AI (generated and saved) |
+| 1 | Paragraph explaining artificial intelligence | AI |
 | 2 | Classroom photo | Human: taken by organisers with consent, no identifiable students |
-| 3 | Research abstract excerpt | Human: a real abstract from a colleague, used with permission |
-| 4 | Classroom explanation of recursion | AI |
-| 5 | Department announcement email | Human: written by the organiser |
-| 6 | Synthetic classroom image | AI (image model) |
-| 7 | Research abstract excerpt | AI |
-| 8 | Short reflective paragraph by a teacher | Human |
+| 3 | Research abstract | Human: a colleague's published abstract, used with permission |
+| 4 | Classroom explanation | Human: Michael Faraday, *The Chemical History of a Candle* (1861), public domain |
+| 5 | Department announcement email | AI |
+| 6 | Classroom image | AI (image model) |
+| 7 | Research abstract | AI |
+| 8 | Paragraph on machine limits | Human: Ada Lovelace, Note G (1843), public domain |
 
 **UI:** one glass card at a time. Images get pinch-zoom on mobile. Three large buttons (A Human, B AI, C Cannot determine) and a confidence selector with three chips (Not sure / Somewhat / Very). Submit unlocks once both are chosen. Progress dots run 1–8.
 
@@ -564,15 +564,16 @@ Prompts under 40 characters are capped at 4/20. The spec's example prompt must s
 
 ### Round 3 – Catch the AI! (5 min, 20 pts)
 
-Each item is a short "AI response" made of 3 sentences, one of them wrong. Teams **tap the wrong sentence** (it highlights in red) and then **choose the reason** from 4 options.
+Each item is a short "AI response" made of 3 sentences, one of them wrong. Teams **tap the wrong sentence** (it highlights in red) and then **choose the reason** from 4 options. The error is not always in the same position. Full text is in the question bank.
 
-| # | Response (error in **bold**) | Correct reason | Verification tip |
+| # | Topic | Wrong claim (faculty level) | Correct reason |
 | --- | --- | --- | --- |
-| 1 | Binary search halves the search range each step. **It can be applied directly to any unsorted array.** Its time complexity is O(log n). | Binary search needs sorted data or an equivalent ordered structure | Check the algorithm's preconditions in a standard textbook |
-| 2 | AI tools can help draft a literature review quickly. **A generated reference is authentic if it has an author name, journal name and DOI-like identifier.** Citation managers can then format it in APA or IEEE style. | References must be checked against bibliographic databases or publisher records | Resolve the DOI at doi.org, and search Crossref, Scopus or Google Scholar |
-| 3 | Machine learning models learn patterns from data. **Because they learn from large datasets, they always give unbiased results.** Larger datasets often improve accuracy on common cases. | Models can reproduce or amplify bias in data and design choices | Look for fairness evaluations across subgroups |
-| 4 | ChatGPT can summarise papers and suggest search keywords. **It can guarantee that every academic citation it generates is authentic.** It may phrase answers differently each time. | AI systems can generate fabricated references | Open every cited paper before you use it |
-| 5 | Automated tools can draft assessment feedback in minutes. **Because automated systems are objective, AI feedback can be released without faculty review.** Drafts can be adapted to the faculty's rubric. | Feedback needs human oversight, validation and context | Spot-check a sample against the rubric before releasing |
+| 1 | Algorithms | Binary search keeps O(log n) on a sorted singly linked list | No random access: reaching the middle costs O(n) |
+| 2 | References | A plausible author, journal and well-formed DOI mean a reference is verified | A well-formed reference can be fabricated or point elsewhere; check databases |
+| 3 | Model evaluation | 94% accuracy on 200,000 records means equal performance for every subgroup | Aggregate figures hide subgroup bias; evaluate per group |
+| 4 | How LLMs work | With retrieval on, citations are guaranteed accurate | Retrieval reduces but does not remove misquoting and misattribution |
+| 5 | Assessment | Consistent rubric use makes AI marks objective, so no moderation is needed | Consistency is not validity; faculty review and accountability |
+| Reserve | Statistics | p = 0.03 means a 97% chance the hypothesis is true | A p-value is not the probability that the hypothesis is true |
 
 **Scoring:** 3 points if the selected sentence set equals the error set exactly, plus 1 point if the reason is correct, for a maximum of 4 per item. **After each answer:** the wrong sentence is struck through, the correct explanation appears, a **"VERIFY BEFORE TRUSTING"** stamp animates in (scale + rotate, 600 ms), and the verification tip shows.
 
@@ -599,7 +600,7 @@ The team:
 
 | Case | Motion before the committee | Suggested verdict | Correct justification |
 | --- | --- | --- | --- |
-| 1 AI-written assignment, no disclosure | "Grade the assignment as submitted, with no further action." | Reject | Review the policy, seek clarification, check the student's understanding, apply the stated integrity process |
+| 1 AI-written assignment, no disclosure | "Award zero marks immediately, based on the AI-detection report." | Reject | Review the policy, ask the student to explain, check their understanding, apply the stated integrity process; a detector score alone is not proof |
 | 2 Unchecked AI citations | "Allow the paper to proceed to journal submission." | Accept with conditions | Verify every reference and correct fabricated citations first |
 | 3 AI grading published unchecked | "Keep the published marks as final." | Reject | Human review, validation, fairness and accountability before marks are released |
 | 4 Student data in a public AI tool | "Continue using this tool with the full student records." | Reject | Follow data protection policy, use approved tools and anonymised data |
@@ -638,7 +639,7 @@ Columns: **Position · Team · R1 · R2 · R3 · R4 · R5 · Total · Status** (
 2. **Start:** the admin picks a question from the tie-break bank, and only the tied teams see it, with a 30 s timer.
 3. **Decide:** a correct answer wins, ranked by earliest server timestamp. For numeric questions the closest answer wins. The result is written to `tiebreak_responses.rank`, and the leaderboard ordering uses it.
 
-Example bank: "In which year was the Dartmouth workshop that coined the term 'artificial intelligence' held?" (1956, closest wins) · "How many of today's 8 Round 1 items were AI-generated?" (4) · plus 3 multiple-choice items on prompt literacy and verification.
+The bank has 6 questions (4 closest-number, 2 multiple-choice), listed in the question bank. Example: "In which year was the Dartmouth summer research project held, where the term 'artificial intelligence' was first used for a workshop?" (1956, closest wins).
 
 ### 8.4 Final screen (`/play` and `/screen`)
 
@@ -697,8 +698,8 @@ Example bank: "In which year was the Dartmouth workshop that coined the term 'ar
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server only** | Yes | Service-role / secret key for all DB access. Never prefix with `NEXT_PUBLIC_`. |
 | `TEAM_SESSION_SECRET` | Server only | Yes | 32+ random bytes for signing team cookies (`openssl rand -base64 32`) |
 | `NEXT_PUBLIC_SITE_URL` | Client + server | Yes | e.g. `https://ai-quest-2026.vercel.app`; used for the QR code and the Origin check |
-| `PROMPT_GRADER` | Server only | No | `heuristic` (default) or `llm` |
-| `ANTHROPIC_API_KEY` (or other LLM key) | Server only | If `llm` | Round 2 AI grader |
+| `PROMPT_GRADER` | Server only | No | `heuristic` (default, free) or `llm` |
+| `GEMINI_API_KEY` (or another LLM key) | Server only | Only if `llm` | Round 2 AI grader. Leave unset to keep everything free. |
 | `SUBMIT_GRACE_MS` | Server only | No | Default `2000` |
 | `CRON_SECRET` | Server only | No | Protects the daily demo cleanup cron |
 
@@ -765,3 +766,40 @@ The Google client ID and secret are stored **in Supabase**, not in Vercel.
 - [ ] Production event created; QR code printed as a backup to the projector
 - [ ] Venue Wi-Fi tested with 10+ phones; mobile data as a fallback
 - [ ] Admin laptop signed in, projector tab open on `/screen/[code]`, sound tested
+
+---
+
+## 11. Free hosting and the accounts you need
+
+Everything runs on free plans. Expected cost: ₹0, with no credit card needed for the default setup.
+
+### 11.1 Free plans used
+
+| Service | Plan | What it provides | Limits that matter for this event |
+| --- | --- | --- | --- |
+| **Vercel** | Hobby (free) | Hosting, HTTPS, `*.vercel.app` domain, serverless API routes | Personal, non-commercial use only; cron jobs once per day (enough for demo cleanup) |
+| **Supabase** | Free | Postgres database, Google sign-in, Realtime, file storage for Round 1 images | 200 concurrent Realtime connections; 1 GB storage; 5 GB egress; up to 2 active projects; **paused after 1 week of inactivity** |
+| **Google Cloud** | Free (OAuth only) | "Sign in with Google" | No billing needed for OAuth consent screen and client ID |
+| **GitHub** | Free | Code repository, connects to Vercel for automatic deploys | None relevant |
+| Round 2 AI grader | Not used by default | Free rule-based rubric | If switched on, Google AI Studio's free Gemini tier can be used instead of a paid API |
+| Domain | Not needed | `ai-quest-2026.vercel.app` is free | A custom domain would cost money, so skip it |
+
+### 11.2 Will the free limits hold on the day?
+
+- **Realtime:** 200 connections is plenty. 30 teams × 2 phones + projector + admin ≈ 62 connections.
+- **Pausing:** Supabase pauses a free project after a week with too little activity. **Open the Supabase dashboard or run a demo game within the week before the FDP**, and check the project shows "Active" on the morning of the event. A paused project can be restored from the dashboard, but it takes a few minutes.
+- **Vercel Hobby "non-commercial" rule:** a free, internal faculty training activity at a college fits personal, non-commercial use. If the event charges fees or is run for a company, contact Vercel support or use another free host such as Netlify or Cloudflare Pages.
+- **Images:** keep Round 1 images under about 300 KB each (WebP), which keeps egress tiny.
+
+### 11.3 Websites to sign in to
+
+| # | Website | Sign in with | What you do there |
+| --- | --- | --- | --- |
+| 1 | **github.com** | Your email, or Google | Create the repository and push the code |
+| 2 | **supabase.com** | "Continue with GitHub" | Create the project (Mumbai region), run the SQL migrations and seed, create the `round1` storage bucket, enable the Google provider, set redirect URLs, copy the URL and keys |
+| 3 | **console.cloud.google.com** | dpmankame@gmail.com (or the organiser's Google account) | Create the project, OAuth consent screen and OAuth client ID; copy the client ID and secret into Supabase |
+| 4 | **vercel.com** | "Continue with GitHub" | Import the repository, add the environment variables, deploy |
+| 5 | **The deployed app** (`/login`) | **dpmankame@gmail.com** via Google | Admin dashboard: create the event, run the game |
+| Optional | aistudio.google.com | Google account | Only if you switch on the AI grader for Round 2: create a free Gemini API key |
+
+Signing in to Supabase and Vercel with GitHub means you only manage two passwords: Google and GitHub. Supabase's service-role key and the `TEAM_SESSION_SECRET` go only into Vercel's environment variables, never into GitHub.
