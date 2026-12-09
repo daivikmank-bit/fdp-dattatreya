@@ -1,0 +1,97 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-950: #070b1f;
+  --color-navy-900: #0b1437;
+  --color-cyan: #22d3ee;
+  --color-electric: #3b82f6;
+  --color-violet: #7c3aed;
+  --color-fuchsia: #c026d3;
+  --color-success: #34d399;
+  --color-danger: #f87171;
+  --color-amber: #fbbf24;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-grotesk), var(--font-inter), ui-sans-serif, sans-serif;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  min-height: 100dvh;
+  color: #e6ecff;
+  background:
+    radial-gradient(1200px 700px at 15% -10%, rgba(124, 58, 237, 0.25), transparent 60%),
+    radial-gradient(900px 600px at 110% 10%, rgba(34, 211, 238, 0.12), transparent 60%),
+    radial-gradient(circle at 50% 40%, #0b1437 0%, #070b1f 70%);
+  background-attachment: fixed;
+}
+
+@utility glass {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-radius: 1.25rem;
+}
+
+@utility text-gradient {
+  background: linear-gradient(90deg, #7c3aed, #c026d3 60%, #22d3ee);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.6rem 1.1rem;
+  border-radius: 0.9rem;
+  font-weight: 600;
+  transition: transform 150ms, background-color 150ms, opacity 150ms;
+  &:active { transform: scale(0.98); }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+  &:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }
+}
+
+@utility btn-primary {
+  background: #22d3ee;
+  color: #04122b;
+  &:hover:not(:disabled) { background: #67e8f9; }
+}
+
+@utility btn-ghost {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  &:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+}
+
+@utility btn-danger {
+  background: rgba(248, 113, 113, 0.15);
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  color: #fecaca;
+  &:hover:not(:disabled) { background: rgba(248, 113, 113, 0.3); }
+}
+
+@utility input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 0.9rem;
+  border-radius: 0.8rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: inherit;
+  &:focus { outline: 2px solid #22d3ee; outline-offset: 1px; }
+  &::placeholder { color: rgba(230, 236, 255, 0.4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
